@@ -1,0 +1,435 @@
+  
+<!DOCTYPE html>  
+<html lang="ja">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<title>COLA - Carbonation Simulator</title>  
+  
+<style>  
+* {  
+  box-sizing: border-box;  
+}  
+  
+body {  
+  margin: 0;  
+  min-height: 100vh;  
+  background: radial-gradient(ellipse at center, #34231c, #100b09 75%);  
+  color: white;  
+  font-family: sans-serif;  
+  display: flex;  
+  align-items: center;  
+  justify-content: center;  
+  overflow: hidden;  
+}  
+  
+.container {  
+  width: 100%;  
+  max-width: 430px;  
+  text-align: center;  
+  padding: 25px;  
+}  
+  
+h1 {  
+  letter-spacing: 5px;  
+  font-size: 25px;  
+  color: #e8c69a;  
+}  
+  
+.subtitle {  
+  color: #b8a69a;  
+  font-size: 12px;  
+  letter-spacing: 2px;  
+}  
+  
+.bottle {  
+  position: relative;  
+  width: 145px;  
+  height: 340px;  
+  margin: 35px auto 25px;  
+  transform: rotate(var(--tilt, 0deg));  
+  transition: transform 0.12s;  
+  filter: drop-shadow(0 12px 20px #0009);  
+}  
+  
+/* キャップ */  
+.cap {  
+  position: absolute;  
+  top: 0;  
+  left: 52px;  
+  width: 41px;  
+  height: 27px;  
+  background: linear-gradient(90deg,#8e1710,#ef4930,#8e1710);  
+  border-radius: 5px 5px 2px 2px;  
+  z-index: 4;  
+  border: 1px solid #a83b2c;  
+}  
+  
+/* ボトル本体 */  
+.body {  
+  position: absolute;  
+  top: 22px;  
+  left: 15px;  
+  width: 115px;  
+  height: 315px;  
+  border-radius: 34px 34px 23px 23px;  
+  background: linear-gradient(  
+    90deg,  
+    #ffffff30,  
+    #ffffff05 15%,  
+    #00000020 35%,  
+    #ffffff15 70%,  
+    #ffffff35  
+  );  
+  border: 2px solid #ffffff55;  
+  overflow: hidden;  
+  box-shadow: inset 5px 0 8px #ffffff25,  
+              inset -5px 0 10px #0008;  
+}  
+  
+/* コーラ */  
+.liquid {  
+  position: absolute;  
+  bottom: 0;  
+  width: 100%;  
+  height: 91%;  
+  background:  
+    linear-gradient(90deg,  
+      #190600,  
+      #541900 23%,  
+      #8a350d 48%,  
+      #3c1000 78%,  
+      #190600  
+    );  
+  overflow: hidden;  
+  transition: filter 0.3s;  
+}  
+  
+.liquid::before {  
+  content: "";  
+  position: absolute;  
+  top: 0;  
+  width: 100%;  
+  height: 100%;  
+  background: linear-gradient(  
+    100deg,  
+    transparent 10%,  
+    #ffffff17 35%,  
+    transparent 55%  
+  );  
+  pointer-events: none;  
+}  
+  
+/* ラベル */  
+.label {  
+  position: absolute;  
+  top: 125px;  
+  left: 0;  
+  width: 100%;  
+  height: 90px;  
+  z-index: 3;  
+  background: linear-gradient(#b51d14,#730d0a);  
+  border-top: 2px solid #e4a65c;  
+  border-bottom: 2px solid #e4a65c;  
+  display: flex;  
+  align-items: center;  
+  justify-content: center;  
+  flex-direction: column;  
+  box-shadow: 0 3px 10px #0008;  
+}  
+  
+.label strong {  
+  font-family: Georgia,serif;  
+  font-size: 25px;  
+  font-style: italic;  
+  text-shadow: 1px 2px 3px #000;  
+}  
+  
+.label small {  
+  font-size: 8px;  
+  letter-spacing: 3px;  
+}  
+  
+/* 気泡 */  
+.bubble {  
+  position: absolute;  
+  bottom: -10px;  
+  border-radius: 50%;  
+  background: radial-gradient(  
+    circle at 35% 30%,  
+    #ffffffd9,  
+    #ffffff35 45%,  
+    #ffffff08 75%  
+  );  
+  border: 1px solid #ffffff65;  
+  box-shadow: 0 0 4px #ffffff30;  
+  animation: rise var(--duration) linear forwards;  
+  pointer-events: none;  
+}  
+  
+@keyframes rise {  
+  0% {  
+    transform: translateY(0) scale(.6);  
+    opacity: 0;  
+  }  
+  15% { opacity: .8; }  
+  80% { opacity: .65; }  
+  100% {  
+    transform: translateY(-300px) scale(1.2);  
+    opacity: 0;  
+  }  
+}  
+  
+.status {  
+  font-size: 17px;  
+  color: #f2d4ad;  
+  margin: 15px 0;  
+  min-height: 28px;  
+}  
+  
+button {  
+  background: linear-gradient(#a72a1d,#64120d);  
+  color: white;  
+  border: 1px solid #d48b5b;  
+  padding: 15px 35px;  
+  border-radius: 30px;  
+  font-size: 15px;  
+  cursor: pointer;  
+  box-shadow: 0 4px 15px #0008;  
+}  
+  
+button:active {  
+  transform: scale(.96);  
+}  
+  
+.info {  
+  color: #a9998d;  
+  font-size: 11px;  
+  line-height: 1.8;  
+  margin-top: 25px;  
+}  
+</style>  
+</head>  
+  
+<body>  
+<div class="container">  
+  
+<h1>COLA</h1>  
+<div class="subtitle">CARBONATION SIMULATOR</div>  
+  
+<div class="bottle" id="bottle">  
+  <div class="cap"></div>  
+  
+  <div class="body">  
+    <div class="liquid" id="liquid"></div>  
+  
+    <div class="label">  
+      <strong>COLA</strong>  
+      <small>SPARKLING DRINK</small>  
+    </div>  
+  </div>  
+</div>  
+  
+<div class="status" id="status">  
+  炭酸は落ち着いています  
+</div>  
+  
+<button id="start">センサーを有効にする</button>  
+  
+<div class="info">  
+  iPhoneを振ると炭酸が反応します。<br>  
+  端末を強く振りすぎないようにしてください。  
+</div>  
+  
+</div>  
+  
+<script>  
+const bottle = document.getElementById("bottle");  
+const liquid = document.getElementById("liquid");  
+const status = document.getElementById("status");  
+const start = document.getElementById("start");  
+  
+let enabled = false;  
+let lastMagnitude = 0;  
+let lastShake = 0;  
+let intensity = 0;  
+let audioContext = null;  
+  
+// 気泡を発生させる  
+function createBubble(power = 1) {  
+  const count = Math.ceil(3 + power * 9);  
+  
+  for (let i = 0; i < count; i++) {  
+    const bubble = document.createElement("div");  
+    bubble.className = "bubble";  
+  
+    const size = 2 + Math.random() * (3 + power * 5);  
+  
+    bubble.style.width = size + "px";  
+    bubble.style.height = size + "px";  
+    bubble.style.left = Math.random() * 100 + "%";  
+    bubble.style.setProperty(  
+      "--duration",  
+      (1.5 + Math.random() * 2.5) + "s"  
+    );  
+  
+    liquid.appendChild(bubble);  
+  
+    setTimeout(() => bubble.remove(), 4500);  
+  }  
+}  
+  
+// 炭酸音を生成  
+function playFizz(power = 1) {  
+  if (!audioContext) return;  
+  
+  const duration = 0.15 + power * 0.35;  
+  const length = Math.floor(audioContext.sampleRate * duration);  
+  
+  const buffer = audioContext.createBuffer(  
+    1, length, audioContext.sampleRate  
+  );  
+  
+  const data = buffer.getChannelData(0);  
+  
+  for (let i = 0; i < length; i++) {  
+    data[i] = (Math.random() * 2 - 1) *  
+      Math.pow(1 - i / length, 1.5);  
+  }  
+  
+  const source = audioContext.createBufferSource();  
+  const filter = audioContext.createBiquadFilter();  
+  const gain = audioContext.createGain();  
+  
+  source.buffer = buffer;  
+  
+  filter.type = "highpass";  
+  filter.frequency.value = 1800;  
+  
+  gain.gain.setValueAtTime(  
+    0.035 + power * 0.055,  
+    audioContext.currentTime  
+  );  
+  
+  gain.gain.exponentialRampToValueAtTime(  
+    0.001,  
+    audioContext.currentTime + duration  
+  );  
+  
+  source.connect(filter);  
+  filter.connect(gain);  
+  gain.connect(audioContext.destination);  
+  
+  source.start();  
+}  
+  
+// 振動検知  
+function handleMotion(event) {  
+  const a = event.accelerationIncludingGravity;  
+  
+  if (!a) return;  
+  
+  const magnitude = Math.sqrt(  
+    (a.x || 0) ** 2 +  
+    (a.y || 0) ** 2 +  
+    (a.z || 0) ** 2  
+  );  
+  
+  const change = Math.abs(magnitude - lastMagnitude);  
+  lastMagnitude = magnitude;  
+  
+  const now = Date.now();  
+  
+  if (change > 7 && now - lastShake > 280) {  
+    lastShake = now;  
+  
+    const power = Math.min(change / 20, 2);  
+  
+    intensity = Math.min(intensity + power * 0.4, 3);  
+  
+    createBubble(power);  
+    playFizz(power);  
+  
+    liquid.style.filter = "brightness(1.25)";  
+  
+    status.textContent =  
+      power > 1.1  
+      ? "シュワシュワッ！！ 炭酸が激しく発生！"  
+      : "シュワッ！ 炭酸が発生しています";  
+  
+    setTimeout(() => {  
+      liquid.style.filter = "brightness(1)";  
+    }, 300);  
+  }  
+}  
+  
+// 端末の向き  
+function handleOrientation(event) {  
+  if (event.gamma === null) return;  
+  
+  const tilt = Math.max(-5, Math.min(5, event.gamma * 0.12));  
+  
+  bottle.style.setProperty("--tilt", tilt + "deg");  
+}  
+  
+// センサー許可  
+async function enableSensors() {  
+  if (enabled) return;  
+  
+  try {  
+    const permissions = [];  
+  
+    if (typeof DeviceMotionEvent.requestPermission === "function") {  
+      permissions.push(DeviceMotionEvent.requestPermission());  
+    }  
+  
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {  
+      permissions.push(DeviceOrientationEvent.requestPermission());  
+    }  
+  
+    const results = await Promise.all(permissions);  
+  
+    if (results.some(result => result !== "granted")) {  
+      status.textContent = "センサーの許可が必要です";  
+      return;  
+    }  
+  
+    audioContext = new (  
+      window.AudioContext || window.webkitAudioContext  
+    )();  
+  
+    await audioContext.resume();  
+  
+    window.addEventListener("devicemotion", handleMotion);  
+    window.addEventListener("deviceorientation", handleOrientation);  
+  
+    enabled = true;  
+    start.textContent = "センサー有効";  
+    start.disabled = true;  
+  
+    status.textContent = "炭酸の準備ができました";  
+  
+  } catch (error) {  
+    status.textContent = "センサーを利用できませんでした";  
+    console.error(error);  
+  }  
+}  
+  
+start.addEventListener("click", enableSensors);  
+  
+// 通常時にも微細な気泡を発生  
+setInterval(() => {  
+  if (!enabled) return;  
+  
+  createBubble(0.15);  
+  
+  intensity = Math.max(0, intensity - 0.04);  
+  
+  if (intensity < 0.1) {  
+    status.textContent = "炭酸は落ち着いています";  
+  }  
+}, 900);  
+  
+</script>  
+</body>  
+</html>  
