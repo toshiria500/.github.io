@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Celestial Clock | Network vs Device | トシリアのサイト</title>
+    <title>Celestial Clock | Network vs Device</title>
     <style>
         :root {
             --accent: #fbbf24;
@@ -153,40 +153,6 @@
             z-index: 10;
             position: relative;
             text-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
-        }
-
-        .chime-flash {
-            animation: flash-text 1.2s ease-out;
-        }
-
-        .countdown-pulse {
-            animation: countdown-pulse-anim 0.4s ease-out;
-        }
-
-        @keyframes flash-text {
-            0% {
-                color: var(--accent);
-                text-shadow: 0 0 60px var(--accent);
-                transform: scale(1.05);
-            }
-
-            100% {
-                color: inherit;
-                text-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
-                transform: scale(1);
-            }
-        }
-
-        @keyframes countdown-pulse-anim {
-            0% {
-                transform: scale(1.02);
-                color: var(--accent);
-            }
-
-            100% {
-                transform: scale(1);
-                color: inherit;
-            }
         }
 
         .label-main {
@@ -368,10 +334,8 @@
                 <button class="btn-mini" id="sync-now-btn" onclick="syncWithNICT()">NICT同期</button>
             </div>
             <div class="control-group">
-                <span id="lbl-chime-pat" style="font-size: 0.6rem; font-weight: 800; opacity: 0.5;">時報設定:</span>
-                <button class="btn-mini chime-opt" id="chime-off" onclick="setChimeMode('off')">オフ</button>
-                <button class="btn-mini chime-opt" id="chime-hourly" onclick="setChimeMode('hourly')">毎時</button>
-                <button class="btn-mini chime-opt" id="chime-minutely" onclick="setChimeMode('minutely')">毎分</button>
+                <span id="lbl-chime-pat" style="font-size: 0.6rem; font-weight: 800; opacity: 0.5;">時報音声:</span>
+                <button class="btn-mini" id="chime-toggle" onclick="toggleChime()" aria-pressed="false">オフ</button>
             </div>
             <div class="control-group font-controls">
                 <label id="font-label" for="font-name">端末内フォント:</label>
@@ -435,16 +399,16 @@
         </div>
     </main>
 
-    <footer>Copyright © toshiria 2025 - <span id="year"></span> All Rights Reserved.</footer>
+    <footer>Copyright © toshiria 2025 - <span id="year"></span> All Rights Reserved. | VOICEVOX:四国めたん</footer>
 
     <script>
         const D2R = Math.PI / 180, R2D = 180 / Math.PI;
         let baseTimeOffset = 0; // Difference between Local Device and Server (NICT)
-        let lastSyncTime = 0;
+        let lastSyncAttemptTime = 0;
         let currentLang = 'jp';
         let activeFontName = '';
-        let chimeMode = 'off';
-        let lastChimeTrigger = -1;
+        let chimeEnabled = false;
+        let chimeStatus = 'off';
         let currentBaseOffset = 9; // Default to Tokyo
         let isLocalMode = false;
         let locationCoordinates = null;
@@ -455,8 +419,9 @@
             en: {
                 status_waiting: "NICT READY", status_syncing: "SYNCING...", status_synced: "NICT SYNCED",
                 status_error: "SYNC FAILED",
-                chimePat: "CHIME:", offset: "SYNC SOURCE", sun: "SUNRISE / SUNSET (ESTIMATE, DEVICE LOCAL TIME)",
-                chimeOff: "OFF", chimeH: "1H", chimeM: "1M", fs: "FULL", sync: "NICT SYNC",
+                chimePat: "TIME SIGNAL:", chimeOff: "OFF", chimeOn: "PLAYING", chimeError: "UNAVAILABLE",
+                offset: "SYNC SOURCE", sun: "SUNRISE / SUNSET (ESTIMATE, DEVICE LOCAL TIME)",
+                fs: "FULL", sync: "NICT SYNC",
                 localLabel: "LOCAL (DEVICE)",
                 locationButton: "ALLOW LOCATION FOR SUN TIMES",
                 locationNote: "Location is used only in this page to calculate sunrise and sunset. Coordinates and place names are not shown or sent to the server.",
@@ -482,8 +447,9 @@
             jp: {
                 status_waiting: "NICT待機中", status_syncing: "同期中...", status_synced: "NICT同期完了",
                 status_error: "同期失敗",
-                chimePat: "時報設定:", offset: "同期元", sun: "日の出 / 日入り（推定・端末のローカル時刻）",
-                chimeOff: "オフ", chimeH: "毎時", chimeM: "毎分", fs: "全画面", sync: "NICT同期",
+                chimePat: "時報音声:", chimeOff: "オフ", chimeOn: "再生中", chimeError: "再生できません",
+                offset: "同期元", sun: "日の出 / 日入り（推定・端末のローカル時刻）",
+                fs: "全画面", sync: "NICT同期",
                 localLabel: "デバイスの時計",
                 locationButton: "位置情報を許可して表示",
                 locationNote: "位置情報はこのページ内で日の出・日の入りの計算だけに使用します。座標や地名は表示せず、サーバーにも送信しません。",
@@ -508,14 +474,214 @@
             }
         };
 
-        let audioCtx = null;
-        function initAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const chimeAudio = new Audio('assets/hour-signal.mp3');
+        chimeAudio.preload = 'auto';
+        chimeAudio.loop = true;
+        let voiceQueue = [];
+        let voicePlaybackId = 0;
+        let activeVoiceAudio = null;
+        let lastPreloadedAnnouncementTime = -1;
+        const voiceClipCache = new Map();
+        let lastAnnouncedTime = -1;
+
+        function renderChimeControl() {
+            const button = document.getElementById('chime-toggle');
+            button.textContent = L10N[currentLang][
+                chimeStatus === 'on' ? 'chimeOn' : chimeStatus === 'error' ? 'chimeError' : 'chimeOff'
+            ];
+            button.classList.toggle('btn-active', chimeStatus === 'on');
+            button.setAttribute('aria-pressed', String(chimeStatus === 'on'));
         }
-        window.addEventListener('mousedown', initAudio, { once: true });
-        window.addEventListener('touchstart', initAudio, { once: true });
+
+        async function toggleChime() {
+            if (chimeEnabled) {
+                chimeEnabled = false;
+                chimeAudio.pause();
+                chimeAudio.playbackRate = 1;
+                voicePlaybackId++;
+                voiceQueue = [];
+                if (activeVoiceAudio) activeVoiceAudio.pause();
+                activeVoiceAudio = null;
+                chimeAudio.volume = 1;
+                chimeStatus = 'off';
+                renderChimeControl();
+                return;
+            }
+
+            const now = Date.now() + baseTimeOffset;
+            const baseDate = isLocalMode
+                ? new Date()
+                : new Date(now + currentBaseOffset * 3600000);
+            chimeAudio.currentTime = baseDate.getSeconds() + baseDate.getMilliseconds() / 1000;
+            chimeAudio.playbackRate = 1;
+            chimeAudio.volume = 1;
+
+            try {
+                await chimeAudio.play();
+                chimeEnabled = true;
+                chimeStatus = 'on';
+                renderChimeControl();
+            } catch (error) {
+                console.error('Could not play the time signal audio.', error);
+                chimeStatus = 'error';
+                renderChimeControl();
+            }
+        }
+
+        function syncChimeToClock(baseDate) {
+            if (!chimeEnabled || chimeAudio.paused) return;
+
+            const target = baseDate.getSeconds() + baseDate.getMilliseconds() / 1000;
+            const actual = chimeAudio.currentTime % 60;
+            let difference = target - actual;
+            if (difference > 30) difference -= 60;
+            else if (difference < -30) difference += 60;
+
+            const correction = Math.max(-0.02, Math.min(0.02, difference * 0.05));
+            chimeAudio.playbackRate = 1 + correction;
+        }
+
+        function preloadVoiceClip(path) {
+            if (voiceClipCache.has(path)) return voiceClipCache.get(path);
+
+            const audio = new Audio();
+            audio.preload = 'auto';
+            const promise = new Promise((resolve, reject) => {
+                const onReady = () => resolve(audio);
+                const onError = () => reject(new Error(`Could not load voice clip: ${path}`));
+                audio.addEventListener('canplaythrough', onReady, { once: true });
+                audio.addEventListener('error', onError, { once: true });
+                audio.src = path;
+                audio.load();
+                if (audio.readyState >= 4) onReady();
+            }).catch(error => {
+                voiceClipCache.delete(path);
+                throw error;
+            });
+            voiceClipCache.set(path, promise);
+            return promise;
+        }
+
+        function playNextVoiceClip(playbackId) {
+            if (playbackId !== voicePlaybackId) return;
+
+            const clip = voiceQueue.shift();
+            if (!clip) {
+                activeVoiceAudio = null;
+                chimeAudio.volume = 1;
+                return;
+            }
+
+            activeVoiceAudio = clip;
+            clip.currentTime = 0;
+            clip.addEventListener('ended', () => {
+                if (playbackId !== voicePlaybackId) return;
+                activeVoiceAudio = null;
+                playNextVoiceClip(playbackId);
+            }, { once: true });
+            clip.play().catch(error => {
+                if (playbackId !== voicePlaybackId) return;
+                console.error('Could not play the time announcement audio.', error);
+                voiceQueue = [];
+                activeVoiceAudio = null;
+                chimeAudio.volume = 1;
+            });
+        }
+
+        function getVoiceClipPaths(baseDate) {
+            const hour = isLocalMode ? baseDate.getHours() : baseDate.getUTCHours();
+            const minute = isLocalMode ? baseDate.getMinutes() : baseDate.getUTCMinutes();
+            const second = isLocalMode ? baseDate.getSeconds() : baseDate.getUTCSeconds();
+            const spokenSecond = Math.floor(second / 10) * 10;
+            const hour12 = hour % 12 || 12;
+            const period = hour < 12 ? '午前' : '午後';
+            const hourClip = String(hour12).padStart(3, '0');
+            const minuteClip = String((minute - 1) % 20 + 1).padStart(3, '0');
+            const secondClip = String(spokenSecond / 10 + 1).padStart(3, '0');
+
+            return [
+                `assets/Voice/a.m_and_p.m/001_四国めたん（ノーマル）_${period}.wav`,
+                `assets/Voice/o'clock/${hourClip}_四国めたん（ノーマル）_${hour12}時.wav`,
+                ...(minute === 0 ? [] : [
+                    `assets/Voice/min/${minuteClip}_四国めたん（ノーマル）_${minute}分.wav`
+                ]),
+                ...(minute === 0 && spokenSecond === 0 ? [] : spokenSecond === 0 ? [
+                    'assets/Voice/sec/001_四国めたん（ノーマル）_ちょうど.wav'
+                ] : [
+                    `assets/Voice/sec/${secondClip}_四国めたん（ノーマル）_${spokenSecond}秒.wav`
+                ]),
+                'assets/Voice/001_四国めたん（ノーマル）_をお知らせします.wav'
+            ];
+        }
+
+        function announceTime(baseDate) {
+            voicePlaybackId++;
+            const playbackId = voicePlaybackId;
+            if (activeVoiceAudio) activeVoiceAudio.pause();
+            activeVoiceAudio = null;
+            voiceQueue = [];
+            chimeAudio.volume = 0.25;
+            Promise.all(getVoiceClipPaths(baseDate).map(preloadVoiceClip)).then(clips => {
+                if (!chimeEnabled || playbackId !== voicePlaybackId) return;
+                voiceQueue = clips;
+                playNextVoiceClip(playbackId);
+            }).catch(error => {
+                if (!chimeEnabled || playbackId !== voicePlaybackId) return;
+                console.error('Could not prepare the time announcement audio.', error);
+                chimeAudio.volume = 1;
+            });
+        }
+
+        function announceOnSchedule(baseDate) {
+            const now = baseDate.getTime();
+            const announcementTime = Math.floor((now - 1000) / 10000) * 10000 + 1000;
+            const delay = now - announcementTime;
+
+            if (chimeEnabled && delay >= 0 && delay < 9000 && announcementTime !== lastAnnouncedTime) {
+                lastAnnouncedTime = announcementTime;
+                announceTime(new Date(announcementTime + 9000));
+            }
+        }
+
+        function getBaseClockDate() {
+            const trueNow = Date.now() + baseTimeOffset;
+            return isLocalMode
+                ? new Date()
+                : new Date(trueNow + currentBaseOffset * 3600000);
+        }
+
+        function preloadUpcomingAnnouncement(baseDate) {
+            const now = baseDate.getTime();
+            const nextAnnouncementTime = (Math.floor((now - 1000) / 10000) + 1) * 10000 + 1000;
+            if (nextAnnouncementTime === lastPreloadedAnnouncementTime) return;
+
+            lastPreloadedAnnouncementTime = nextAnnouncementTime;
+            const announcementDate = new Date(nextAnnouncementTime + 9000);
+            Promise.all(getVoiceClipPaths(announcementDate).map(preloadVoiceClip)).catch(error => {
+                console.error('Could not preload the next time announcement.', error);
+            });
+        }
+
+        setInterval(() => {
+            const baseDate = getBaseClockDate();
+            if (chimeEnabled) preloadUpcomingAnnouncement(baseDate);
+            announceOnSchedule(baseDate);
+        }, 100);
+
+        chimeAudio.addEventListener('error', () => {
+            if (!chimeEnabled) return;
+            chimeEnabled = false;
+            voicePlaybackId++;
+            voiceQueue = [];
+            if (activeVoiceAudio) activeVoiceAudio.pause();
+            activeVoiceAudio = null;
+            chimeAudio.volume = 1;
+            chimeStatus = 'error';
+            renderChimeControl();
+        });
 
         async function syncWithNICT(retries = 3) {
+            lastSyncAttemptTime = Date.now();
             const dot = document.getElementById('sync-dot');
             const label = document.getElementById('sync-label');
             const method = document.getElementById('sync-method');
@@ -541,7 +707,7 @@
                     dot.className = 'dot synced';
                     label.textContent = L10N[currentLang].status_synced;
                     method.textContent = "NICT Server (Synced)";
-                    lastSyncTime = localNow;
+                    lastSyncAttemptTime = localNow;
                     return;
                 } catch (err) {
                     if (i === retries - 1) {
@@ -553,43 +719,6 @@
                     }
                 }
             }
-        }
-
-        function playChime(type) {
-            if (!audioCtx || chimeMode === 'off') return;
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const now = audioCtx.currentTime;
-            const clock = document.getElementById('clock-core');
-            if (type === 'announcement') {
-                [440, 880].forEach(f => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.frequency.setValueAtTime(f, now);
-                    gain.gain.setValueAtTime(0.2, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-                    osc.connect(gain); gain.connect(audioCtx.destination);
-                    osc.start(now); osc.stop(now + 1.2);
-                });
-                clock.classList.add('chime-flash');
-                setTimeout(() => clock.classList.remove('chime-flash'), 1200);
-            } else {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.frequency.setValueAtTime(440, now);
-                gain.gain.setValueAtTime(0.1, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                osc.start(now); osc.stop(now + 0.1);
-                clock.classList.add('countdown-pulse');
-                setTimeout(() => clock.classList.remove('countdown-pulse'), 400);
-            }
-        }
-
-        function setChimeMode(mode) {
-            chimeMode = mode;
-            document.querySelectorAll('.chime-opt').forEach(btn => btn.classList.remove('btn-active'));
-            document.getElementById(`chime-${mode}`).classList.add('btn-active');
-            initAudio();
         }
 
         function setBaseCity(offset, label, el) {
@@ -770,7 +899,7 @@
             const deviceDate = new Date(); // Local Device Raw Time
 
             // Determine what time to show on the Main Clock
-            const baseDate = isLocalMode ? new Date() : new Date(currentTrueUTC + (currentBaseOffset * 3600000));
+            const baseDate = getBaseClockDate();
 
             // Main Digital Clock
             document.getElementById('digital-time').textContent = isLocalMode ? getFmtTimeLocal(baseDate) : getFmtTime(baseDate);
@@ -793,15 +922,8 @@
             document.getElementById('time-london').textContent = getFmtTime(new Date(currentTrueUTC));
             document.getElementById('time-ny').textContent = getFmtTime(new Date(currentTrueUTC - 18000000));
 
-            // Chime Timing
-            const currentTS = Math.floor(currentTrueUTC / 1000);
-            if (lastChimeTrigger !== currentTS) {
-                const curM = isLocalMode ? baseDate.getMinutes() : baseDate.getUTCMinutes();
-                const curS = isLocalMode ? baseDate.getSeconds() : baseDate.getUTCSeconds();
-                if ((chimeMode === 'minutely' || (chimeMode === 'hourly' && curM === 59)) && curS >= 57 && curS <= 59) playChime('countdown');
-                if (curS === 0 && (chimeMode === 'minutely' || (chimeMode === 'hourly' && curM === 0))) playChime('announcement');
-                lastChimeTrigger = currentTS;
-            }
+            syncChimeToClock(baseDate);
+            announceOnSchedule(baseDate);
 
             const sunUpdateMinute = Math.floor(currentTrueUTC / 60000);
             if (locationCoordinates && sunUpdateMinute !== lastSunUpdateMinute) {
@@ -821,7 +943,7 @@
             }
 
             // Re-sync with NICT every 10 minutes
-            if (localNow - lastSyncTime > 600000) syncWithNICT();
+            if (localNow - lastSyncAttemptTime > 600000) syncWithNICT();
             requestAnimationFrame(update);
         }
 
@@ -871,8 +993,8 @@
             const d = L10N[currentLang];
             document.getElementById('lbl-offset').textContent = d.offset; document.getElementById('sync-now-btn').textContent = d.sync;
             document.getElementById('lbl-sun').textContent = d.sun;
-            document.getElementById('lbl-chime-pat').textContent = d.chimePat; document.getElementById('chime-off').textContent = d.chimeOff;
-            document.getElementById('chime-hourly').textContent = d.chimeH; document.getElementById('chime-minutely').textContent = d.chimeM;
+            document.getElementById('lbl-chime-pat').textContent = d.chimePat;
+            renderChimeControl();
             document.getElementById('fs-btn').textContent = d.fs;
             document.getElementById('lbl-card-local').textContent = d.localLabel;
             document.getElementById('font-label').textContent = d.fontLabel;
