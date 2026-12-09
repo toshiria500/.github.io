@@ -482,7 +482,7 @@
         let activeVoiceAudio = null;
         let lastPreloadedAnnouncementTime = -1;
         const voiceClipCache = new Map();
-        let lastAnnouncedTime = -1;
+        let lastAnnouncedTime = '';
 
         function renderChimeControl() {
             const button = document.getElementById('chime-toggle');
@@ -508,16 +508,13 @@
                 return;
             }
 
-            const now = Date.now() + baseTimeOffset;
-            const baseDate = isLocalMode
-                ? new Date()
-                : new Date(now + currentBaseOffset * 3600000);
-            chimeAudio.currentTime = baseDate.getSeconds() + baseDate.getMilliseconds() / 1000;
+            chimeAudio.currentTime = getChimePosition(new Date());
             chimeAudio.playbackRate = 1;
             chimeAudio.volume = 1;
 
             try {
                 await chimeAudio.play();
+                chimeAudio.currentTime = getChimePosition(new Date());
                 chimeEnabled = true;
                 chimeStatus = 'on';
                 renderChimeControl();
@@ -528,10 +525,14 @@
             }
         }
 
+        function getChimePosition(baseDate) {
+            return baseDate.getSeconds() + baseDate.getMilliseconds() / 1000;
+        }
+
         function syncChimeToClock(baseDate) {
             if (!chimeEnabled || chimeAudio.paused) return;
 
-            const target = baseDate.getSeconds() + baseDate.getMilliseconds() / 1000;
+            const target = getChimePosition(baseDate);
             const actual = chimeAudio.currentTime % 60;
             let difference = target - actual;
             if (difference > 30) difference -= 60;
@@ -632,14 +633,23 @@
             });
         }
 
-        function announceOnSchedule(baseDate) {
-            const now = baseDate.getTime();
-            const announcementTime = Math.floor((now - 1000) / 10000) * 10000 + 1000;
-            const delay = now - announcementTime;
+        function announceOnSchedule(deviceDate, displayedDate) {
+            const triggerSecond = Math.floor(deviceDate.getSeconds() / 10) * 10 + 1;
+            const delay = (deviceDate.getSeconds() - triggerSecond) * 1000 + deviceDate.getMilliseconds();
+            const timeKey = [
+                deviceDate.getFullYear(),
+                deviceDate.getMonth(),
+                deviceDate.getDate(),
+                deviceDate.getHours(),
+                deviceDate.getMinutes(),
+                triggerSecond
+            ].join('-');
 
-            if (chimeEnabled && delay >= 0 && delay < 9000 && announcementTime !== lastAnnouncedTime) {
-                lastAnnouncedTime = announcementTime;
-                announceTime(new Date(announcementTime + 9000));
+            if (chimeEnabled && delay >= 0 && delay < 500 && timeKey !== lastAnnouncedTime) {
+                lastAnnouncedTime = timeKey;
+                const triggerTime = deviceDate.getTime() - delay;
+                const nextTenSecondMark = triggerTime + 9000;
+                announceTime(new Date(displayedDate.getTime() + nextTenSecondMark - deviceDate.getTime()));
             }
         }
 
@@ -650,22 +660,29 @@
                 : new Date(trueNow + currentBaseOffset * 3600000);
         }
 
-        function preloadUpcomingAnnouncement(baseDate) {
-            const now = baseDate.getTime();
-            const nextAnnouncementTime = (Math.floor((now - 1000) / 10000) + 1) * 10000 + 1000;
+        function preloadUpcomingAnnouncement(deviceDate, displayedDate) {
+            const now = deviceDate.getTime();
+            const currentSecond = deviceDate.getSeconds();
+            let secondsUntilTrigger = (1 - currentSecond % 10 + 10) % 10;
+            if (secondsUntilTrigger === 0) secondsUntilTrigger = 10;
+            const nextTriggerDate = new Date(deviceDate);
+            nextTriggerDate.setSeconds(currentSecond + secondsUntilTrigger, 0);
+            const nextAnnouncementTime = nextTriggerDate.getTime();
             if (nextAnnouncementTime === lastPreloadedAnnouncementTime) return;
 
             lastPreloadedAnnouncementTime = nextAnnouncementTime;
-            const announcementDate = new Date(nextAnnouncementTime + 9000);
+            const nextTenSecondMark = nextAnnouncementTime + 9000;
+            const announcementDate = new Date(displayedDate.getTime() + nextTenSecondMark - now);
             Promise.all(getVoiceClipPaths(announcementDate).map(preloadVoiceClip)).catch(error => {
                 console.error('Could not preload the next time announcement.', error);
             });
         }
 
         setInterval(() => {
-            const baseDate = getBaseClockDate();
-            if (chimeEnabled) preloadUpcomingAnnouncement(baseDate);
-            announceOnSchedule(baseDate);
+            const deviceDate = new Date();
+            const displayedDate = getBaseClockDate();
+            if (chimeEnabled) preloadUpcomingAnnouncement(deviceDate, displayedDate);
+            announceOnSchedule(deviceDate, displayedDate);
         }, 100);
 
         chimeAudio.addEventListener('error', () => {
@@ -922,8 +939,8 @@
             document.getElementById('time-london').textContent = getFmtTime(new Date(currentTrueUTC));
             document.getElementById('time-ny').textContent = getFmtTime(new Date(currentTrueUTC - 18000000));
 
-            syncChimeToClock(baseDate);
-            announceOnSchedule(baseDate);
+            syncChimeToClock(deviceDate);
+            announceOnSchedule(deviceDate, baseDate);
 
             const sunUpdateMinute = Math.floor(currentTrueUTC / 60000);
             if (locationCoordinates && sunUpdateMinute !== lastSunUpdateMinute) {
