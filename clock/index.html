@@ -479,10 +479,6 @@
         const chimeSessionDuration = 24 * 60 * 60;
         let lastChimeSessionSecond = -1;
         let chimeMediaSessionPositionDisabled = false;
-        const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent)
-            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        // Compensate for the roughly two-second output delay reported on iPhone.
-        const chimeOutputLatencyCompensationSeconds = isIOSDevice ? 2 : 0;
         let audioContext = null;
         let mixedAudioDestination = null;
         let chimeGainNode = null;
@@ -601,8 +597,7 @@
         }
 
         function getChimePosition(baseDate) {
-            return (baseDate.getSeconds() + baseDate.getMilliseconds() / 1000
-                + chimeOutputLatencyCompensationSeconds) % 60;
+            return baseDate.getSeconds() + baseDate.getMilliseconds() / 1000;
         }
 
         function loadChimeBuffer() {
