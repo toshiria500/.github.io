@@ -474,16 +474,23 @@
             }
         };
 
-        const chimeAudio = new Audio('assets/hour-signal.mp3');
-        chimeAudio.preload = 'auto';
-        chimeAudio.loop = true;
         const sessionAudio = new Audio();
         sessionAudio.preload = 'none';
         const chimeSessionDuration = 24 * 60 * 60;
         let lastChimeSessionSecond = -1;
         let chimeMediaSessionPositionDisabled = false;
+        const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        // Compensate for the roughly two-second output delay reported on iPhone.
+        const chimeOutputLatencyCompensationSeconds = isIOSDevice ? 2 : 0;
         let audioContext = null;
         let mixedAudioDestination = null;
+        let chimeGainNode = null;
+        let chimeBuffer = null;
+        let chimeBufferPromise = null;
+        let activeChimeSource = null;
+        let lastScheduledChimeResync = -1;
+        const chimeSources = new Set();
         let voiceQueue = [];
         let voicePlaybackId = 0;
         let activeVoiceSource = null;
@@ -499,8 +506,32 @@
 
             audioContext = new AudioContextConstructor();
             mixedAudioDestination = audioContext.createMediaStreamDestination();
-            audioContext.createMediaElementSource(chimeAudio).connect(mixedAudioDestination);
+            chimeGainNode = audioContext.createGain();
+            chimeGainNode.connect(mixedAudioDestination);
             sessionAudio.srcObject = mixedAudioDestination.stream;
+
+            const mediaSession = navigator.mediaSession;
+            if (!mediaSession) return;
+            if (typeof MediaMetadata !== 'undefined') {
+                mediaSession.metadata = new MediaMetadata({
+                    title: '時報',
+                    artist: '端末時刻に同期'
+                });
+            }
+            if (typeof mediaSession.setActionHandler !== 'function') return;
+
+            for (const [action, shouldPlay] of [['play', true], ['pause', false]]) {
+                try {
+                    mediaSession.setActionHandler(action, () => {
+                        if (shouldPlay === chimeEnabled) return;
+                        toggleChime().catch(error => {
+                            console.error(`Could not handle the Media Session ${action} action.`, error);
+                        });
+                    });
+                } catch (error) {
+                    console.error(`Could not register the Media Session ${action} action.`, error);
+                }
+            }
         }
 
         function renderChimeControl() {
@@ -515,14 +546,16 @@
         async function toggleChime() {
             if (chimeEnabled) {
                 chimeEnabled = false;
-                chimeAudio.pause();
                 sessionAudio.pause();
-                chimeAudio.playbackRate = 1;
                 voicePlaybackId++;
                 voiceQueue = [];
+                for (const source of chimeSources) source.stop();
+                chimeSources.clear();
+                activeChimeSource = null;
+                lastScheduledChimeResync = -1;
                 if (activeVoiceSource) activeVoiceSource.stop();
                 activeVoiceSource = null;
-                chimeAudio.volume = 1;
+                if (chimeGainNode) chimeGainNode.gain.value = 1;
                 chimeStatus = 'off';
                 if (audioContext && audioContext.state === 'running') {
                     audioContext.suspend().catch(error => {
@@ -534,25 +567,28 @@
                 return;
             }
 
-            chimeAudio.currentTime = getChimePosition(new Date());
-            chimeAudio.playbackRate = 1;
-            chimeAudio.volume = 1;
-
             try {
                 initializeAudioGraph();
+                const resumePromise = audioContext.resume();
+                const sessionPlayPromise = sessionAudio.play();
                 await Promise.all([
-                    audioContext.resume(),
-                    sessionAudio.play(),
-                    chimeAudio.play()
+                    resumePromise,
+                    sessionPlayPromise,
+                    loadChimeBuffer()
                 ]);
-                chimeAudio.currentTime = getChimePosition(new Date());
+                chimeGainNode.gain.value = 1;
                 chimeEnabled = true;
                 chimeStatus = 'on';
+                startChimeLoop(new Date(), audioContext.currentTime + 0.05);
                 updateChimeMediaSession(new Date());
                 renderChimeControl();
             } catch (error) {
-                chimeAudio.pause();
+                chimeEnabled = false;
                 sessionAudio.pause();
+                for (const source of chimeSources) source.stop();
+                chimeSources.clear();
+                activeChimeSource = null;
+                lastScheduledChimeResync = -1;
                 if (audioContext && audioContext.state === 'running') {
                     audioContext.suspend().catch(suspendError => {
                         console.error('Could not suspend the audio context.', suspendError);
@@ -565,20 +601,63 @@
         }
 
         function getChimePosition(baseDate) {
-            return baseDate.getSeconds() + baseDate.getMilliseconds() / 1000;
+            return (baseDate.getSeconds() + baseDate.getMilliseconds() / 1000
+                + chimeOutputLatencyCompensationSeconds) % 60;
+        }
+
+        function loadChimeBuffer() {
+            if (!chimeBufferPromise) {
+                chimeBufferPromise = fetch('assets/hour-signal.mp3').then(response => {
+                    if (!response.ok) throw new Error(`Could not load time signal audio (HTTP ${response.status}).`);
+                    return response.arrayBuffer();
+                }).then(data => audioContext.decodeAudioData(data)).then(buffer => {
+                    chimeBuffer = buffer;
+                    return buffer;
+                }).catch(error => {
+                    chimeBufferPromise = null;
+                    throw error;
+                });
+            }
+            return chimeBufferPromise;
+        }
+
+        function startChimeLoop(deviceDate, startAt) {
+            const startDate = new Date(deviceDate.getTime()
+                + (startAt - audioContext.currentTime) * 1000);
+            const source = createChimeLoop(startAt, getChimePosition(startDate));
+            activeChimeSource = source;
+        }
+
+        function createChimeLoop(startAt, offset) {
+            const source = audioContext.createBufferSource();
+            source.buffer = chimeBuffer;
+            source.loop = true;
+            source.loopStart = 0;
+            source.loopEnd = chimeBuffer.duration;
+            source.connect(chimeGainNode);
+            chimeSources.add(source);
+            source.addEventListener('ended', () => {
+                source.disconnect();
+                chimeSources.delete(source);
+                if (activeChimeSource === source) activeChimeSource = null;
+            }, { once: true });
+            source.start(startAt, offset);
+            return source;
         }
 
         function syncChimeToClock(baseDate) {
-            if (!chimeEnabled || chimeAudio.paused) return;
+            if (!chimeEnabled || audioContext.state !== 'running') return;
 
-            const target = getChimePosition(baseDate);
-            const actual = chimeAudio.currentTime % 60;
-            let difference = target - actual;
-            if (difference > 30) difference -= 60;
-            else if (difference < -30) difference += 60;
+            const nextMinute = new Date(baseDate);
+            nextMinute.setMinutes(nextMinute.getMinutes() + 1, 0, 0);
+            const nextMinuteTime = nextMinute.getTime();
+            if (nextMinuteTime === lastScheduledChimeResync) return;
 
-            const correction = Math.max(-0.02, Math.min(0.02, difference * 0.05));
-            chimeAudio.playbackRate = 1 + correction;
+            const startAt = audioContext.currentTime + (nextMinuteTime - baseDate.getTime()) / 1000;
+            const source = createChimeLoop(startAt, getChimePosition(nextMinute));
+            if (activeChimeSource) activeChimeSource.stop(startAt);
+            activeChimeSource = source;
+            lastScheduledChimeResync = nextMinuteTime;
         }
 
         function updateChimeMediaSession(deviceDate) {
@@ -643,7 +722,7 @@
             const clip = voiceQueue.shift();
             if (!clip) {
                 activeVoiceSource = null;
-                chimeAudio.volume = 1;
+                chimeGainNode.gain.value = 1;
                 return;
             }
 
@@ -664,7 +743,7 @@
                 console.error('Could not play the time announcement audio.', error);
                 voiceQueue = [];
                 activeVoiceSource = null;
-                chimeAudio.volume = 1;
+                chimeGainNode.gain.value = 1;
             }
         }
 
@@ -700,7 +779,7 @@
             if (activeVoiceSource) activeVoiceSource.stop();
             activeVoiceSource = null;
             voiceQueue = [];
-            chimeAudio.volume = 0.25;
+            chimeGainNode.gain.value = 0.25;
             Promise.all(getVoiceClipPaths(baseDate).map(preloadVoiceClip)).then(clips => {
                 if (!chimeEnabled || playbackId !== voicePlaybackId) return;
                 voiceQueue = clips;
@@ -708,7 +787,7 @@
             }).catch(error => {
                 if (!chimeEnabled || playbackId !== voicePlaybackId) return;
                 console.error('Could not prepare the time announcement audio.', error);
-                chimeAudio.volume = 1;
+                chimeGainNode.gain.value = 1;
             });
         }
 
@@ -764,7 +843,7 @@
             announceOnSchedule(deviceDate, displayedDate);
         }, 100);
 
-        chimeAudio.addEventListener('error', () => {
+        sessionAudio.addEventListener('error', () => {
             if (!chimeEnabled) return;
             chimeEnabled = false;
             voicePlaybackId++;
@@ -772,12 +851,16 @@
             if (activeVoiceSource) activeVoiceSource.stop();
             activeVoiceSource = null;
             sessionAudio.pause();
+            for (const source of chimeSources) source.stop();
+            chimeSources.clear();
+            activeChimeSource = null;
+            lastScheduledChimeResync = -1;
             if (audioContext && audioContext.state === 'running') {
                 audioContext.suspend().catch(error => {
                     console.error('Could not suspend the audio context.', error);
                 });
             }
-            chimeAudio.volume = 1;
+            chimeGainNode.gain.value = 1;
             chimeStatus = 'error';
             updateChimeMediaSession(new Date());
             renderChimeControl();
