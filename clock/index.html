@@ -399,7 +399,7 @@
         </div>
     </main>
 
-    <footer>Copyright © toshiria 2025 - <span id="year"></span> All Rights Reserved. | VOICEVOX:四国めたん</footer>
+    <footer>Copyright © toshiria 2025 - <span id="year"></span> All Rights Reserved. <br> VOICEVOX:四国めたん</footer>
 
     <script>
         const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -477,6 +477,9 @@
         const chimeAudio = new Audio('assets/hour-signal.mp3');
         chimeAudio.preload = 'auto';
         chimeAudio.loop = true;
+        const chimeSessionDuration = 24 * 60 * 60;
+        let lastChimeSessionSecond = -1;
+        let chimeMediaSessionPositionDisabled = false;
         let voiceQueue = [];
         let voicePlaybackId = 0;
         let activeVoiceAudio = null;
@@ -504,6 +507,7 @@
                 activeVoiceAudio = null;
                 chimeAudio.volume = 1;
                 chimeStatus = 'off';
+                updateChimeMediaSession(new Date());
                 renderChimeControl();
                 return;
             }
@@ -517,6 +521,7 @@
                 chimeAudio.currentTime = getChimePosition(new Date());
                 chimeEnabled = true;
                 chimeStatus = 'on';
+                updateChimeMediaSession(new Date());
                 renderChimeControl();
             } catch (error) {
                 console.error('Could not play the time signal audio.', error);
@@ -540,6 +545,45 @@
 
             const correction = Math.max(-0.02, Math.min(0.02, difference * 0.05));
             chimeAudio.playbackRate = 1 + correction;
+        }
+
+        function updateChimeMediaSession(deviceDate) {
+            const mediaSession = navigator.mediaSession;
+            if (!mediaSession) return;
+
+            if (typeof MediaMetadata !== 'undefined' && !mediaSession.metadata) {
+                mediaSession.metadata = new MediaMetadata({
+                    title: '時報',
+                    artist: '端末時刻に同期'
+                });
+            }
+
+            const isPlaying = chimeEnabled && !chimeAudio.paused;
+            mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+            if (!isPlaying || typeof mediaSession.setPositionState !== 'function') {
+                lastChimeSessionSecond = -1;
+                return;
+            }
+            if (chimeMediaSessionPositionDisabled) return;
+
+            const position = deviceDate.getHours() * 3600
+                + deviceDate.getMinutes() * 60
+                + deviceDate.getSeconds()
+                + deviceDate.getMilliseconds() / 1000;
+            const positionSecond = Math.floor(position);
+            if (positionSecond === lastChimeSessionSecond) return;
+
+            try {
+                mediaSession.setPositionState({
+                    duration: chimeSessionDuration,
+                    position,
+                    playbackRate: 1
+                });
+                lastChimeSessionSecond = positionSecond;
+            } catch (error) {
+                chimeMediaSessionPositionDisabled = true;
+                console.error('Could not update the time signal position in Media Session.', error);
+            }
         }
 
         function preloadVoiceClip(path) {
@@ -694,6 +738,7 @@
             activeVoiceAudio = null;
             chimeAudio.volume = 1;
             chimeStatus = 'error';
+            updateChimeMediaSession(new Date());
             renderChimeControl();
         });
 
@@ -940,6 +985,7 @@
             document.getElementById('time-ny').textContent = getFmtTime(new Date(currentTrueUTC - 18000000));
 
             syncChimeToClock(deviceDate);
+            updateChimeMediaSession(deviceDate);
             announceOnSchedule(deviceDate, baseDate);
 
             const sunUpdateMinute = Math.floor(currentTrueUTC / 60000);
