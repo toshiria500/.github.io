@@ -1,435 +1,452 @@
-  
-<!DOCTYPE html>  
-<html lang="ja">  
-<head>  
-<meta charset="UTF-8">  
-<meta name="viewport" content="width=device-width, initial-scale=1.0">  
-<title>COLA - Carbonation Simulator</title>  
-  
-<style>  
-* {  
-  box-sizing: border-box;  
-}  
-  
-body {  
-  margin: 0;  
-  min-height: 100vh;  
-  background: radial-gradient(ellipse at center, #34231c, #100b09 75%);  
-  color: white;  
-  font-family: sans-serif;  
-  display: flex;  
-  align-items: center;  
-  justify-content: center;  
-  overflow: hidden;  
-}  
-  
-.container {  
-  width: 100%;  
-  max-width: 430px;  
-  text-align: center;  
-  padding: 25px;  
-}  
-  
-h1 {  
-  letter-spacing: 5px;  
-  font-size: 25px;  
-  color: #e8c69a;  
-}  
-  
-.subtitle {  
-  color: #b8a69a;  
-  font-size: 12px;  
-  letter-spacing: 2px;  
-}  
-  
-.bottle {  
-  position: relative;  
-  width: 145px;  
-  height: 340px;  
-  margin: 35px auto 25px;  
-  transform: rotate(var(--tilt, 0deg));  
-  transition: transform 0.12s;  
-  filter: drop-shadow(0 12px 20px #0009);  
-}  
-  
-/* キャップ */  
-.cap {  
-  position: absolute;  
-  top: 0;  
-  left: 52px;  
-  width: 41px;  
-  height: 27px;  
-  background: linear-gradient(90deg,#8e1710,#ef4930,#8e1710);  
-  border-radius: 5px 5px 2px 2px;  
-  z-index: 4;  
-  border: 1px solid #a83b2c;  
-}  
-  
-/* ボトル本体 */  
-.body {  
-  position: absolute;  
-  top: 22px;  
-  left: 15px;  
-  width: 115px;  
-  height: 315px;  
-  border-radius: 34px 34px 23px 23px;  
-  background: linear-gradient(  
-    90deg,  
-    #ffffff30,  
-    #ffffff05 15%,  
-    #00000020 35%,  
-    #ffffff15 70%,  
-    #ffffff35  
-  );  
-  border: 2px solid #ffffff55;  
-  overflow: hidden;  
-  box-shadow: inset 5px 0 8px #ffffff25,  
-              inset -5px 0 10px #0008;  
-}  
-  
-/* コーラ */  
-.liquid {  
-  position: absolute;  
-  bottom: 0;  
-  width: 100%;  
-  height: 91%;  
-  background:  
-    linear-gradient(90deg,  
-      #190600,  
-      #541900 23%,  
-      #8a350d 48%,  
-      #3c1000 78%,  
-      #190600  
-    );  
-  overflow: hidden;  
-  transition: filter 0.3s;  
-}  
-  
-.liquid::before {  
-  content: "";  
-  position: absolute;  
-  top: 0;  
-  width: 100%;  
-  height: 100%;  
-  background: linear-gradient(  
-    100deg,  
-    transparent 10%,  
-    #ffffff17 35%,  
-    transparent 55%  
-  );  
-  pointer-events: none;  
-}  
-  
-/* ラベル */  
-.label {  
-  position: absolute;  
-  top: 125px;  
-  left: 0;  
-  width: 100%;  
-  height: 90px;  
-  z-index: 3;  
-  background: linear-gradient(#b51d14,#730d0a);  
-  border-top: 2px solid #e4a65c;  
-  border-bottom: 2px solid #e4a65c;  
-  display: flex;  
-  align-items: center;  
-  justify-content: center;  
-  flex-direction: column;  
-  box-shadow: 0 3px 10px #0008;  
-}  
-  
-.label strong {  
-  font-family: Georgia,serif;  
-  font-size: 25px;  
-  font-style: italic;  
-  text-shadow: 1px 2px 3px #000;  
-}  
-  
-.label small {  
-  font-size: 8px;  
-  letter-spacing: 3px;  
-}  
-  
-/* 気泡 */  
-.bubble {  
-  position: absolute;  
-  bottom: -10px;  
-  border-radius: 50%;  
-  background: radial-gradient(  
-    circle at 35% 30%,  
-    #ffffffd9,  
-    #ffffff35 45%,  
-    #ffffff08 75%  
-  );  
-  border: 1px solid #ffffff65;  
-  box-shadow: 0 0 4px #ffffff30;  
-  animation: rise var(--duration) linear forwards;  
-  pointer-events: none;  
-}  
-  
-@keyframes rise {  
-  0% {  
-    transform: translateY(0) scale(.6);  
-    opacity: 0;  
-  }  
-  15% { opacity: .8; }  
-  80% { opacity: .65; }  
-  100% {  
-    transform: translateY(-300px) scale(1.2);  
-    opacity: 0;  
-  }  
-}  
-  
-.status {  
-  font-size: 17px;  
-  color: #f2d4ad;  
-  margin: 15px 0;  
-  min-height: 28px;  
-}  
-  
-button {  
-  background: linear-gradient(#a72a1d,#64120d);  
-  color: white;  
-  border: 1px solid #d48b5b;  
-  padding: 15px 35px;  
-  border-radius: 30px;  
-  font-size: 15px;  
-  cursor: pointer;  
-  box-shadow: 0 4px 15px #0008;  
-}  
-  
-button:active {  
-  transform: scale(.96);  
-}  
-  
-.info {  
-  color: #a9998d;  
-  font-size: 11px;  
-  line-height: 1.8;  
-  margin-top: 25px;  
-}  
-</style>  
-</head>  
-  
-<body>  
-<div class="container">  
-  
-<h1>COLA</h1>  
-<div class="subtitle">CARBONATION SIMULATOR</div>  
-  
-<div class="bottle" id="bottle">  
-  <div class="cap"></div>  
-  
-  <div class="body">  
-    <div class="liquid" id="liquid"></div>  
-  
-    <div class="label">  
-      <strong>COLA</strong>  
-      <small>SPARKLING DRINK</small>  
-    </div>  
-  </div>  
-</div>  
-  
-<div class="status" id="status">  
-  炭酸は落ち着いています  
-</div>  
-  
-<button id="start">センサーを有効にする</button>  
-  
-<div class="info">  
-  iPhoneを振ると炭酸が反応します。<br>  
-  端末を強く振りすぎないようにしてください。  
-</div>  
-  
-</div>  
-  
-<script>  
-const bottle = document.getElementById("bottle");  
-const liquid = document.getElementById("liquid");  
-const status = document.getElementById("status");  
-const start = document.getElementById("start");  
-  
-let enabled = false;  
-let lastMagnitude = 0;  
-let lastShake = 0;  
-let intensity = 0;  
-let audioContext = null;  
-  
-// 気泡を発生させる  
-function createBubble(power = 1) {  
-  const count = Math.ceil(3 + power * 9);  
-  
-  for (let i = 0; i < count; i++) {  
-    const bubble = document.createElement("div");  
-    bubble.className = "bubble";  
-  
-    const size = 2 + Math.random() * (3 + power * 5);  
-  
-    bubble.style.width = size + "px";  
-    bubble.style.height = size + "px";  
-    bubble.style.left = Math.random() * 100 + "%";  
-    bubble.style.setProperty(  
-      "--duration",  
-      (1.5 + Math.random() * 2.5) + "s"  
-    );  
-  
-    liquid.appendChild(bubble);  
-  
-    setTimeout(() => bubble.remove(), 4500);  
-  }  
-}  
-  
-// 炭酸音を生成  
-function playFizz(power = 1) {  
-  if (!audioContext) return;  
-  
-  const duration = 0.15 + power * 0.35;  
-  const length = Math.floor(audioContext.sampleRate * duration);  
-  
-  const buffer = audioContext.createBuffer(  
-    1, length, audioContext.sampleRate  
-  );  
-  
-  const data = buffer.getChannelData(0);  
-  
-  for (let i = 0; i < length; i++) {  
-    data[i] = (Math.random() * 2 - 1) *  
-      Math.pow(1 - i / length, 1.5);  
-  }  
-  
-  const source = audioContext.createBufferSource();  
-  const filter = audioContext.createBiquadFilter();  
-  const gain = audioContext.createGain();  
-  
-  source.buffer = buffer;  
-  
-  filter.type = "highpass";  
-  filter.frequency.value = 1800;  
-  
-  gain.gain.setValueAtTime(  
-    0.035 + power * 0.055,  
-    audioContext.currentTime  
-  );  
-  
-  gain.gain.exponentialRampToValueAtTime(  
-    0.001,  
-    audioContext.currentTime + duration  
-  );  
-  
-  source.connect(filter);  
-  filter.connect(gain);  
-  gain.connect(audioContext.destination);  
-  
-  source.start();  
-}  
-  
-// 振動検知  
-function handleMotion(event) {  
-  const a = event.accelerationIncludingGravity;  
-  
-  if (!a) return;  
-  
-  const magnitude = Math.sqrt(  
-    (a.x || 0) ** 2 +  
-    (a.y || 0) ** 2 +  
-    (a.z || 0) ** 2  
-  );  
-  
-  const change = Math.abs(magnitude - lastMagnitude);  
-  lastMagnitude = magnitude;  
-  
-  const now = Date.now();  
-  
-  if (change > 7 && now - lastShake > 280) {  
-    lastShake = now;  
-  
-    const power = Math.min(change / 20, 2);  
-  
-    intensity = Math.min(intensity + power * 0.4, 3);  
-  
-    createBubble(power);  
-    playFizz(power);  
-  
-    liquid.style.filter = "brightness(1.25)";  
-  
-    status.textContent =  
-      power > 1.1  
-      ? "シュワシュワッ！！ 炭酸が激しく発生！"  
-      : "シュワッ！ 炭酸が発生しています";  
-  
-    setTimeout(() => {  
-      liquid.style.filter = "brightness(1)";  
-    }, 300);  
-  }  
-}  
-  
-// 端末の向き  
-function handleOrientation(event) {  
-  if (event.gamma === null) return;  
-  
-  const tilt = Math.max(-5, Math.min(5, event.gamma * 0.12));  
-  
-  bottle.style.setProperty("--tilt", tilt + "deg");  
-}  
-  
-// センサー許可  
-async function enableSensors() {  
-  if (enabled) return;  
-  
-  try {  
-    const permissions = [];  
-  
-    if (typeof DeviceMotionEvent.requestPermission === "function") {  
-      permissions.push(DeviceMotionEvent.requestPermission());  
-    }  
-  
-    if (typeof DeviceOrientationEvent.requestPermission === "function") {  
-      permissions.push(DeviceOrientationEvent.requestPermission());  
-    }  
-  
-    const results = await Promise.all(permissions);  
-  
-    if (results.some(result => result !== "granted")) {  
-      status.textContent = "センサーの許可が必要です";  
-      return;  
-    }  
-  
-    audioContext = new (  
-      window.AudioContext || window.webkitAudioContext  
-    )();  
-  
-    await audioContext.resume();  
-  
-    window.addEventListener("devicemotion", handleMotion);  
-    window.addEventListener("deviceorientation", handleOrientation);  
-  
-    enabled = true;  
-    start.textContent = "センサー有効";  
-    start.disabled = true;  
-  
-    status.textContent = "炭酸の準備ができました";  
-  
-  } catch (error) {  
-    status.textContent = "センサーを利用できませんでした";  
-    console.error(error);  
-  }  
-}  
-  
-start.addEventListener("click", enableSensors);  
-  
-// 通常時にも微細な気泡を発生  
-setInterval(() => {  
-  if (!enabled) return;  
-  
-  createBubble(0.15);  
-  
-  intensity = Math.max(0, intensity - 0.04);  
-  
-  if (intensity < 0.1) {  
-    status.textContent = "炭酸は落ち着いています";  
-  }  
-}, 900);  
-  
-</script>  
-</body>  
-</html>  
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>COLA BATTLE - 炭酸吹き出しチキンレース</title>
+<meta name="claude:search" content="コーラのボトルを交代で振り合い、炭酸を吹き出させたほうが負けになる対COMのチキンレースゲーム。制限時間内にスマホを振るかボタンでシェイクし、圧力ゲージを見てパスする。タイトル画面、吹き出し演出、Xに投稿できるシェア用画像の生成つき。暗い茶色の背景にコーラ瓶のデザイン。">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; min-height: 100vh; color: #fff;
+  background: radial-gradient(ellipse at center, #34231c, #100b09 75%);
+  font-family: 'Dela Gothic One', sans-serif;
+  display: flex; align-items: center; justify-content: center; overflow-x: hidden;
+}
+button { font-family: inherit; }
+.hidden { display: none !important; }
+.container { width: 100%; max-width: 430px; text-align: center; padding: 14px 25px 22px; }
+h1 { letter-spacing: 5px; font-size: 24px; color: #e8c69a; margin: 0; font-weight: normal; }
+.subtitle { color: #b8a69a; font-size: 11px; letter-spacing: 2px; margin-top: 4px; }
+
+/* 画面（タイトル・結果） */
+.screen {
+  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  align-items: center; gap: 14px; text-align: center; overflow-y: auto;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(ellipse at center, #3b281f, #0d0907 80%);
+}
+.screen > :first-child { margin-top: auto; }
+.screen > :last-child { margin-bottom: auto; }
+.logo { font-size: 58px; line-height: 1.05; letter-spacing: 4px; color: #e8c69a; margin: 0; font-weight: normal;
+  text-shadow: 0 4px 0 #6b1d12, 0 10px 26px #000; }
+.can { font-size: 76px; animation: float 2.2s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-12px) rotate(8deg); } }
+.rules { font-size: 12px; line-height: 1.9; color: #cdb9a8; list-style: none; padding: 0; margin: 0; }
+button.big { font-size: 22px; padding: 16px 60px; }
+
+.turn { display: inline-block; margin-top: 10px; padding: 6px 18px; border-radius: 20px; font-size: 14px;
+  background: #ffffff14; border: 1px solid #ffffff30; color: #f2d4ad; min-width: 150px; }
+.turn.player { background: #2a6b3a; border-color: #6fd08a; }
+.turn.com { background: #6b2a2a; border-color: #d08a6f; }
+
+.bottle { position: relative; width: 145px; height: 340px; margin: 16px auto 10px;
+  transform: rotate(var(--tilt, 0deg)); transition: transform .12s; filter: drop-shadow(0 12px 20px #0009); }
+.bottle.shaking { animation: shake .35s linear; }
+@keyframes shake { 0%,100% { translate: 0 0; } 20% { translate: -9px 3px; } 40% { translate: 9px -3px; } 60% { translate: -7px 2px; } 80% { translate: 7px -2px; } }
+.cap { position: absolute; top: 0; left: 52px; width: 41px; height: 27px; z-index: 4;
+  background: linear-gradient(90deg,#8e1710,#ef4930,#8e1710); border-radius: 5px 5px 2px 2px; border: 1px solid #a83b2c;
+  transition: transform .8s ease-out, opacity .8s; }
+.cap.gone { transform: translateY(-190px) rotate(60deg); opacity: 0; }
+.body { position: absolute; top: 22px; left: 15px; width: 115px; height: 315px; border-radius: 34px 34px 23px 23px;
+  background: linear-gradient(90deg,#ffffff30,#ffffff05 15%,#00000020 35%,#ffffff15 70%,#ffffff35);
+  border: 2px solid #ffffff55; overflow: hidden; box-shadow: inset 5px 0 8px #ffffff25, inset -5px 0 10px #0008; }
+.liquid { position: absolute; bottom: 0; width: 100%; height: 78%; overflow: hidden; transition: filter .3s, height .4s;
+  background: linear-gradient(90deg,#190600,#541900 23%,#8a350d 48%,#3c1000 78%,#190600); }
+.liquid::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 10%, #ffffff17 35%, transparent 55%); }
+.liquid::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 12px;
+  background: linear-gradient(#fff6e8cc, #fff6e800); }
+.label { position: absolute; top: 125px; left: 0; width: 100%; height: 90px; z-index: 3;
+  background: linear-gradient(#b51d14,#730d0a); border-top: 2px solid #e4a65c; border-bottom: 2px solid #e4a65c;
+  display: flex; align-items: center; justify-content: center; flex-direction: column; box-shadow: 0 3px 10px #0008; }
+.label strong { font-family: Georgia, serif; font-size: 25px; font-style: italic; text-shadow: 1px 2px 3px #000; }
+.label small { font-size: 8px; letter-spacing: 3px; }
+.bubble { position: absolute; bottom: -10px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #ffffffd9, #ffffff35 45%, #ffffff08 75%);
+  border: 1px solid #ffffff65; box-shadow: 0 0 4px #ffffff30; animation: rise var(--duration) linear forwards; }
+@keyframes rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .8; } 80% { opacity: .65; }
+  100% { transform: translateY(-300px) scale(1.2); opacity: 0; } }
+.spray { position: absolute; left: 62px; top: 14px; border-radius: 50%; z-index: 5; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #fff, #f3d9b0 60%, #b86a35); animation: spray 1.3s ease-out forwards; }
+@keyframes spray { 0% { transform: translate(0,0) scale(.5); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; } }
+
+.gauge-wrap { margin: 4px auto 0; width: 82%; }
+.gauge-label { font-size: 11px; color: #b8a69a; letter-spacing: 2px; text-align: left; margin: 6px 0 3px; }
+.gauge { height: 14px; border-radius: 8px; background: #ffffff15; border: 1px solid #ffffff30; overflow: hidden; }
+.fill { height: 100%; width: 0; background: linear-gradient(90deg,#4bc46a,#e8c840,#e8402a); background-size: 330px 100%; transition: width .3s; }
+.gauge.t { height: 8px; }
+.tfill { height: 100%; width: 0; background: linear-gradient(90deg,#6fb3ff,#fff); transition: width .1s linear; }
+
+.status { font-size: 14px; color: #f2d4ad; margin: 12px 0 10px; min-height: 40px; line-height: 1.5; }
+.row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.row + .row { margin-top: 10px; }
+button { background: linear-gradient(#a72a1d,#64120d); color: #fff; border: 1px solid #d48b5b; padding: 14px 26px;
+  border-radius: 30px; font-size: 15px; cursor: pointer; box-shadow: 0 4px 15px #0008; }
+button.sub { background: linear-gradient(#3b5d7a,#1d3347); border-color: #7fa8c8; }
+button.small { padding: 8px 18px; font-size: 12px; }
+button:active { transform: scale(.96); }
+button:disabled { opacity: .35; cursor: default; }
+.share { display: inline-block; text-decoration: none; color: #fff; font-size: 15px; padding: 14px 26px; border-radius: 30px;
+  border: 1px solid #8a8a8a; background: linear-gradient(#2b2b2b,#050505); box-shadow: 0 4px 15px #0008; }
+.sensor { font-size: 11px; color: #a9998d; margin-top: 4px; min-height: 16px; line-height: 1.5; }
+.copy { margin-top: 16px; font-size: 10px; color: #7d6f66; letter-spacing: 1px; }
+
+/* ゲームオーバー演出 */
+#flash { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; }
+#flash.lose { background: #ff3b1f; } #flash.win { background: #ffd75a; }
+#flash.go { animation: flash 1.1s ease-out; }
+@keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+#banner { position: fixed; left: 0; right: 0; top: 36%; z-index: 41; text-align: center; font-size: 68px; color: #fff;
+  text-shadow: 0 0 24px #f33, 0 5px 0 #700; pointer-events: none; opacity: 0; }
+#banner.go { animation: slam 1.6s forwards; }
+@keyframes slam { 0% { opacity: 0; transform: scale(3.2); } 14% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+#game.quake { animation: quake .7s; }
+@keyframes quake { 10% { transform: translate(-14px,7px) rotate(-1deg); } 30% { transform: translate(14px,-7px) rotate(1deg); }
+  50% { transform: translate(-10px,5px); } 70% { transform: translate(8px,-4px); } 100% { transform: none; } }
+.res-title { font-size: 54px; animation: pop .7s cubic-bezier(.2,1.6,.4,1); }
+.res-title.lose { color: #ff6a4d; text-shadow: 0 4px 0 #6b1d12; }
+.res-title.win { color: #ffd75a; text-shadow: 0 4px 0 #7a5a10; }
+@keyframes pop { 0% { transform: scale(.2) rotate(-8deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+#shareImg { width: 100%; max-width: 380px; border-radius: 12px; border: 1px solid #ffffff30; box-shadow: 0 8px 30px #000a; }
+.hintline { font-size: 10px; color: #a9998d; margin-top: -6px; }
+</style>
+</head>
+
+<body>
+
+<!-- タイトル画面 -->
+<div id="title" class="screen">
+  <div class="can">🥤</div>
+  <h1 class="logo">COLA<br>BATTLE</h1>
+  <div class="subtitle">炭酸吹き出しチキンレース</div>
+  <ul class="rules">
+    <li>COMと交代でコーラを振り合おう</li>
+    <li>制限時間は7秒。1ターン2回は振らないといけない</li>
+    <li>炭酸が吹き出したほうが負け！</li>
+  </ul>
+  <button id="start" class="big">START</button>
+  <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
+</div>
+
+<!-- ゲーム画面 -->
+<div class="container" id="game">
+  <h1>COLA BATTLE</h1>
+  <div class="turn" id="turn"></div>
+
+  <div class="bottle" id="bottle">
+    <div class="cap" id="cap"></div>
+    <div class="body">
+      <div class="liquid" id="liquid"></div>
+      <div class="label"><strong>COLA</strong><small>SPARKLING DRINK</small></div>
+    </div>
+  </div>
+
+  <div class="gauge-wrap">
+    <div class="gauge-label">PRESSURE</div>
+    <div class="gauge"><div class="fill" id="fill"></div></div>
+    <div class="gauge-label">TIME</div>
+    <div class="gauge t"><div class="tfill" id="tfill"></div></div>
+  </div>
+
+  <div class="status" id="msg"></div>
+  <div class="row">
+    <button id="shakeBtn">シェイク！</button>
+    <button id="passBtn" class="sub">パス</button>
+  </div>
+  <div class="sensor" id="sensorMsg"></div>
+  <div class="row hidden" id="sensorRow"><button class="sub small" id="sensorBtn">センサーを許可する</button></div>
+  <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
+</div>
+
+<div id="flash"></div>
+<div id="banner">BURST!!</div>
+
+<!-- 結果画面 -->
+<div id="result" class="screen hidden">
+  <div class="res-title" id="resTitle"></div>
+  <div class="status" id="resMsg" style="min-height:0;margin:0"></div>
+  <img id="shareImg" alt="シェア用画像">
+  <div class="hintline">画像は長押しでも保存できます</div>
+  <div class="row">
+    <a class="share" id="shareLink" href="#" target="_blank" rel="noopener">Xでシェアする</a>
+    <button class="sub" id="saveBtn">画像を保存・共有</button>
+  </div>
+  <div class="row">
+    <button id="retry">もう一度</button>
+    <button class="sub" id="toTitle">タイトルへ</button>
+  </div>
+  <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const bottle = $("bottle"), liquid = $("liquid"), cap = $("cap"), game = $("game");
+const msg = $("msg"), turnEl = $("turn"), fill = $("fill"), tfill = $("tfill");
+const shakeBtn = $("shakeBtn"), passBtn = $("passBtn");
+const sensorMsg = $("sensorMsg"), sensorRow = $("sensorRow");
+
+const TURN_TIME = 7;     // 1ターンの制限時間（秒）
+const MIN_SHAKES = 2;    // 1ターンに最低振る回数
+
+let sensors = false, audioContext = null;
+let lastMagnitude = null, lastShake = 0, motionSeen = false;
+let pressure = 0, limit = 100, turn = "idle", shakes = 0, total = { player: 0, com: 0 };
+let timeLeft = 0, timer = null, shareBlob = null, shareText = "";
+
+document.querySelectorAll(".year").forEach(e => e.textContent = new Date().getFullYear());
+
+/* ---------- 演出（泡・音） ---------- */
+function createBubble(power = 1) {
+  const count = Math.ceil(3 + power * 9);
+  for (let i = 0; i < count; i++) {
+    const b = document.createElement("div");
+    b.className = "bubble";
+    const size = 2 + Math.random() * (3 + power * 5);
+    b.style.width = b.style.height = size + "px";
+    b.style.left = Math.random() * 100 + "%";
+    b.style.setProperty("--duration", (1.5 + Math.random() * 2.5) + "s");
+    liquid.appendChild(b);
+    setTimeout(() => b.remove(), 4500);
+  }
+}
+function playNoise(duration, freq, vol, type = "highpass") {
+  if (!audioContext) return;
+  const len = Math.floor(audioContext.sampleRate * duration);
+  const buf = audioContext.createBuffer(1, len, audioContext.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+  const src = audioContext.createBufferSource(), f = audioContext.createBiquadFilter(), g = audioContext.createGain();
+  src.buffer = buf; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, audioContext.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+  src.connect(f); f.connect(g); g.connect(audioContext.destination); src.start();
+}
+const playFizz = p => playNoise(0.15 + p * 0.35, 1800, 0.035 + p * 0.055);
+
+/* ---------- 表示更新 ---------- */
+function updateView() {
+  const p = Math.min(pressure, 100);
+  fill.style.width = p + "%";
+  liquid.style.height = (78 + p * 0.18) + "%";
+  turnEl.textContent = turn === "player" ? `あなたの番 ${Math.max(timeLeft, 0).toFixed(1)}s`
+    : turn === "com" ? "COMの番" : turn === "over" ? "ゲーム終了" : "";
+  turnEl.className = "turn " + (turn === "player" || turn === "com" ? turn : "");
+  tfill.style.width = turn === "player" ? (timeLeft / TURN_TIME * 100) + "%" : "0%";
+  const need = Math.max(0, MIN_SHAKES - shakes);
+  shakeBtn.disabled = turn !== "player";
+  passBtn.disabled = !(turn === "player" && need === 0);
+  passBtn.textContent = turn === "player" && need > 0 ? `あと${need}回振る` : "パス";
+}
+
+/* ---------- ゲーム進行 ---------- */
+function newGame() {
+  pressure = 0; total = { player: 0, com: 0 };
+  limit = 45 + Math.random() * 50;       // 吹き出す限界（非公開）
+  turn = "player"; shakes = 0;
+  cap.classList.remove("gone");
+  document.querySelectorAll(".spray").forEach(e => e.remove());
+  $("result").classList.add("hidden");
+  msg.textContent = `あなたの番！ ${TURN_TIME}秒以内に${MIN_SHAKES}回以上振ってパス！`;
+  startTimer(); updateView();
+}
+function startTimer() {
+  clearInterval(timer);
+  timeLeft = TURN_TIME;
+  timer = setInterval(() => {
+    if (turn !== "player") return;
+    timeLeft -= 0.1;
+    if (timeLeft <= 0) timeout(); else updateView();
+  }, 100);
+}
+function timeout() {
+  clearInterval(timer); timeLeft = 0;
+  while (turn === "player" && shakes < MIN_SHAKES) doShake(1.5, "player");   // 時間切れ→強制シェイク
+  if (turn === "player") { msg.textContent = "時間切れ！ 強制的にパス"; startCom(); }
+}
+function doShake(power, who) {
+  if (turn !== who) return;
+  pressure += 5 + power * 8;
+  shakes++; total[who]++;
+  createBubble(power); playFizz(power);
+  liquid.style.filter = "brightness(1.25)";
+  setTimeout(() => liquid.style.filter = "brightness(1)", 300);
+  bottle.classList.remove("shaking"); void bottle.offsetWidth; bottle.classList.add("shaking");
+  if (pressure >= limit) { burst(who); return; }
+  const name = who === "player" ? "あなた" : "COM";
+  msg.textContent = power > 1.1 ? `${name}が激しくシェイク！ シュワシュワッ！！` : `${name}がシェイク！ シュワッ！`;
+  updateView();
+}
+function startCom() {
+  clearInterval(timer);
+  turn = "com"; shakes = 0;
+  msg.textContent = "COMの番です…";
+  updateView();
+  setTimeout(comStep, 900);
+}
+function comStep() {
+  if (turn !== "com") return;
+  doShake(0.5 + Math.random() * 1.4, "com");
+  if (turn !== "com") return;
+  const stop = shakes >= MIN_SHAKES && Math.random() < 0.2 + (pressure / 100) * 0.6;
+  if (stop) setTimeout(backToPlayer, 900); else setTimeout(comStep, 600 + Math.random() * 400);
+}
+function backToPlayer() {
+  if (turn !== "com") return;
+  turn = "player"; shakes = 0;
+  msg.textContent = `COMがパス。あなたの番！ ${TURN_TIME}秒以内に${MIN_SHAKES}回以上！`;
+  startTimer(); updateView();
+}
+
+/* ---------- ゲームオーバー演出 ---------- */
+function burst(who) {
+  turn = "over"; clearInterval(timer);
+  pressure = 100; updateView();
+  liquid.style.height = "100%";
+  cap.classList.add("gone");
+  for (let i = 0; i < 55; i++) {
+    const s = document.createElement("div");
+    s.className = "spray";
+    const size = 6 + Math.random() * 16;
+    s.style.width = s.style.height = size + "px";
+    s.style.setProperty("--dx", (Math.random() * 300 - 150) + "px");
+    s.style.setProperty("--dy", (-80 - Math.random() * 280) + "px");
+    s.style.animationDelay = (Math.random() * 0.3) + "s";
+    bottle.appendChild(s);
+  }
+  playNoise(1.2, 500, 0.3, "lowpass"); playFizz(2); setTimeout(() => playFizz(2), 200);
+  if (navigator.vibrate) navigator.vibrate([200, 80, 300]);
+  const f = $("flash"); f.className = who === "player" ? "lose" : "win"; void f.offsetWidth; f.classList.add("go");
+  const bn = $("banner"); bn.classList.remove("go"); void bn.offsetWidth; bn.classList.add("go");
+  game.classList.remove("quake"); void game.offsetWidth; game.classList.add("quake");
+  msg.textContent = who === "player" ? "ブシャーッ！！" : "ブシャーッ！！ COMが噴いた！";
+  setTimeout(() => showResult(who), 1800);
+}
+async function showResult(who) {
+  const lose = who === "player";
+  const t = $("resTitle");
+  t.textContent = lose ? "YOU LOSE" : "YOU WIN";
+  t.className = "res-title " + (lose ? "lose" : "win");
+  $("resMsg").textContent = lose ? "炭酸を吹き出してしまった…あなたの負け！" : "COMが吹き出した！あなたの勝ち！";
+  shareText = lose
+    ? `COLA BATTLEで炭酸を吹き出してしまった…💥 あなた${total.player}回・COM${total.com}回シェイクして敗北！`
+    : `COLA BATTLEでCOMに炭酸を吹き出させて勝利！🥤 あなた${total.player}回・COM${total.com}回シェイク！`;
+  const p = new URLSearchParams({ text: shareText, hashtags: "COLABATTLE,炭酸チキンレース,コーラシェイカー" });
+  if (/^https?:/.test(location.href)) p.set("url", location.href.split("#")[0]);
+  $("shareLink").href = "https://twitter.com/intent/tweet?" + p.toString();
+  await drawShareImage(lose);
+  $("result").classList.remove("hidden");
+}
+
+/* ---------- シェア用画像（1200x630） ---------- */
+function rr(x, a, b, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); }
+async function drawShareImage(lose) {
+  try { await document.fonts.load('40px "Dela Gothic One"'); } catch (e) {}
+  const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
+  const x = c.getContext("2d");
+  const g = x.createRadialGradient(600, 315, 80, 600, 315, 760);
+  g.addColorStop(0, lose ? "#4a2018" : "#3a3014"); g.addColorStop(1, "#0d0907");
+  x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
+  for (let i = 0; i < 70; i++) {           // 吹き出した泡
+    x.beginPath(); x.arc(70 + Math.random() * 400, 10 + Math.random() * 230, 4 + Math.random() * 16, 0, 7);
+    x.fillStyle = `rgba(255,240,215,${0.25 + Math.random() * 0.5})`; x.fill();
+  }
+  x.save(); x.translate(270, 340);          // ボトル
+  rr(x, -90, -150, 180, 420, 50); x.fillStyle = "#3c1000"; x.fill();
+  x.lineWidth = 4; x.strokeStyle = "rgba(255,255,255,.4)"; x.stroke();
+  x.fillStyle = "#b51d14"; x.fillRect(-88, 20, 176, 110);
+  x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "italic 40px Georgia"; x.fillText("COLA", 0, 88);
+  x.save(); x.translate(110, -230); x.rotate(0.7); x.fillStyle = "#d8352a"; x.fillRect(-30, -18, 60, 36); x.restore();
+  x.restore();
+  x.textAlign = "left";
+  x.fillStyle = "#e8c69a"; x.font = '34px "Dela Gothic One"'; x.fillText("COLA BATTLE", 520, 110);
+  x.fillStyle = lose ? "#ff6a4d" : "#ffd75a"; x.font = '110px "Dela Gothic One"'; x.fillText(lose ? "YOU LOSE" : "YOU WIN", 520, 250);
+  x.fillStyle = "#fff"; x.font = '36px "Dela Gothic One"'; x.fillText(lose ? "炭酸を吹き出してしまった…" : "COMが炭酸を吹き出した！", 520, 340);
+  x.fillStyle = "#cdb9a8"; x.font = '28px "Dela Gothic One"'; x.fillText(`あなた ${total.player}回 / COM ${total.com}回`, 520, 410);
+  x.fillStyle = "#8fd0ff"; x.font = '28px "Dela Gothic One"'; x.fillText("#COLABATTLE #炭酸チキンレース", 520, 500);
+  x.fillStyle = "#7d6f66"; x.font = "20px sans-serif"; x.fillText("© toshiria", 520, 590);
+  $("shareImg").src = c.toDataURL("image/png");
+  shareBlob = await new Promise(r => c.toBlob(r, "image/png"));
+}
+$("saveBtn").addEventListener("click", async () => {
+  if (!shareBlob) return;
+  const file = new File([shareBlob], "cola-battle.png", { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: shareText }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(shareBlob); a.download = "cola-battle.png"; a.click();
+});
+
+/* ---------- 操作 ---------- */
+shakeBtn.addEventListener("click", () => doShake(0.7 + Math.random() * 0.8, "player"));
+passBtn.addEventListener("click", () => { if (turn === "player" && shakes >= MIN_SHAKES) startCom(); });
+$("retry").addEventListener("click", newGame);
+$("toTitle").addEventListener("click", () => {
+  turn = "idle"; clearInterval(timer);
+  $("result").classList.add("hidden"); $("title").classList.remove("hidden");
+});
+
+/* ---------- センサー ---------- */
+function handleMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a) return;
+  const mag = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
+  const change = lastMagnitude === null ? 0 : Math.abs(mag - lastMagnitude);
+  motionSeen = true; lastMagnitude = mag;
+  const now = Date.now();
+  if (change > 5 && now - lastShake > 280 && turn === "player") {
+    lastShake = now;
+    doShake(Math.max(0.3, Math.min(change / 20, 2)), "player");
+  }
+}
+function handleOrientation(e) {
+  if (e.gamma === null) return;
+  bottle.style.setProperty("--tilt", Math.max(-5, Math.min(5, e.gamma * 0.12)) + "deg");
+}
+async function enableSensors() {
+  let granted = true;
+  try {   // iPhone(iOS13+)はタップ直後にrequestPermissionが必要
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      granted = (await DeviceMotionEvent.requestPermission()) === "granted";
+    } else if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      granted = (await DeviceOrientationEvent.requestPermission()) === "granted";
+    }
+  } catch (err) { granted = false; console.error(err); }
+  if (granted) {
+    window.addEventListener("devicemotion", handleMotion);
+    window.addEventListener("deviceorientation", handleOrientation);
+    sensors = true; sensorMsg.textContent = "センサー確認中…";
+    setTimeout(() => {
+      sensors = motionSeen;
+      sensorMsg.textContent = motionSeen ? "センサー: 有効（スマホを振ってね）"
+        : "センサーの値が取得できません。Safariで直接開いているか確認してください（ボタンでも遊べます）";
+      sensorRow.classList.toggle("hidden", motionSeen);
+    }, 1500);
+  } else {
+    sensors = false;
+    sensorMsg.textContent = "センサーが許可されていません。ボタンでも遊べます。反応しない場合はページを再読み込みしてください";
+    sensorRow.classList.remove("hidden");
+  }
+  try {
+    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    await audioContext.resume();
+  } catch (err) { console.error(err); }
+}
+$("sensorBtn").addEventListener("click", enableSensors);
+
+$("start").addEventListener("click", async () => {
+  await enableSensors();
+  $("title").classList.add("hidden");
+  newGame();
+});
+
+setInterval(() => { if (turn === "player" || turn === "com") createBubble(0.15); }, 900);
+updateView();
+</script>
+</body>
+</html>
