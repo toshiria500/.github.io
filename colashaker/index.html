@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>COLA BATTLE - 炭酸吹き出しチキンレース</title>
-<meta name="claude:search" content="スマホを振ってコーラを交代で振り合い、炭酸を吹き出させたほうが負けになる、ツッコミどころ満載のギャグ系チキンレースゲーム。ラウンド制で吹き出した回数の★が少ないほうが勝ち。吹き出すとペットボトルのキャップが飛んで飛距離(m)が出る。行動に応じた称号と評価コメント、画像つきでXに共有できる。背景に炭酸の泡が浮かぶ暗い茶色のデザイン。">
+<meta name="claude:search" content="スマホを振ってコーラを交代で振り合い、炭酸を吹き出させたほうが負けになる、ツッコミどころ満載のギャグ系チキンレースゲーム。一本勝負か、先に吹き出しマーク★が3つ・5つ溜まったら負けのラウンド制。吹き出すとペットボトルのキャップが飛んで飛距離(m)が出る。行動に応じた称号と評価コメント、画像つきでXに共有できる。背景に炭酸の泡が浮かぶ暗い茶色のデザイン。">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; }
@@ -132,13 +132,13 @@ body.playing .bg-b { border-color: #ffe3b88c; }
   <ul class="rules">
     <li>COMと交代でコーラを振り合おう。コツは弱く優しく！</li>
     <li>1ターン7秒以内に2回以上。時間切れは強制シェイク</li>
-    <li>吹き出した人に★。最後に★が少ないほうが勝ち</li>
+    <li>吹き出した人に★が1つ。先に★が3つ（5つ）溜まったほうが負け！</li>
     <li>吹っ飛んだキャップの飛距離も記録（役には立たない）</li>
   </ul>
   <div class="row" id="roundSel">
     <button class="sub small" data-r="1">1本勝負</button>
-    <button class="sub small on" data-r="3">3ラウンド</button>
-    <button class="sub small" data-r="5">5ラウンド</button>
+    <button class="sub small on" data-r="3">★3つで負け</button>
+    <button class="sub small" data-r="5">★5つで負け</button>
   </div>
   <button id="start" class="big">START</button>
   <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
@@ -280,7 +280,8 @@ function playLose() {  // 敗北SE：悲しいトロンボーン＋ため息
 }
 
 /* ---------- 表示 ---------- */
-function updateScore() { $("score").textContent = `ROUND ${round}/${R}　あなた ★${stars.player}　COM ★${stars.com}　（★は少ないほうが勝ち）`; }
+function starStr(n) { n = Math.min(n, R); return "★".repeat(n) + "☆".repeat(R - n); }   // ★☆☆ 形式（数字だと0とOが紛らわしいため）
+function updateScore() { $("score").textContent = `ROUND ${round}　あなた ${starStr(stars.player)}　COM ${starStr(stars.com)}　（${R === 1 ? "一本勝負" : "★" + R + "つで負け"}）`; }
 function updateView() {
   const p = Math.min(pressure, 100);
   fill.style.width = p + "%"; liquid.style.height = (78 + p * 0.18) + "%";
@@ -396,9 +397,9 @@ function capDiagram(d) {   // キャップが真上に飛んだ図：左=高さ�
 function capGag(d) { return d >= 50 ? "気分は大気圏突破。JAXAに連絡を" : d >= 35 ? "飛行機とニアミスした" : d >= 25 ? "ご近所さんの屋根に着弾" : d >= 15 ? "ちょっと遠くまで" : "キャップ「ちょっと咳しただけ」"; }
 function afterRound(who) {
   $("resComment").classList.add("hidden");
-  if (round < R) {
+  if (stars.player < R && stars.com < R) {   // どちらも規定点に届いていなければ次のラウンドへ
     const t = $("resTitle"); t.textContent = `ROUND ${round} 終了`; t.className = "res-title mid";
-    $("resMsg").innerHTML = `${who === "player" ? "あなたが吹き出した！" : "COMが吹き出した！"}（${pick(who === "player" ? (roundComShakes === 0 ? quipSolo : quipLose) : quipWin)}）<br>キャップ ${roundDist}m ／ ${capGag(roundDist)}<br>★ あなた${stars.player} − COM${stars.com}${capDiagram(roundDist)}`;
+    $("resMsg").innerHTML = `${who === "player" ? "あなたが吹き出した！ あなたに★+1" : "COMが吹き出した！ COMに★+1"}（${pick(who === "player" ? (roundComShakes === 0 ? quipSolo : quipLose) : quipWin)}）<br>キャップ ${roundDist}m ／ ${capGag(roundDist)}<br>現在 あなた ${starStr(stars.player)} − COM ${starStr(stars.com)}（${R === 1 ? "一本勝負" : "★" + R + "つで負け"}）${capDiagram(roundDist)}`;
     $("finalBox").classList.add("hidden"); $("nextRow").classList.remove("hidden");
     $("result").classList.remove("hidden");
   } else showFinal();
@@ -421,8 +422,8 @@ function evaluate(win) {
     [win && st.shakes <= st.turns * MIN_SHAKES, "慎重すぎる事なかれ主義", "最小限だけ振って即パス。勝つために生きている…。"],
     [!win && avg < 0.45 && st.shakes > 0, "優しすぎた敗北者", "あんなにそっと振ったのに…。炭酸は気まぐれです。"],
     [st.shakes >= 15, "シェイク職人", "もはや腕が炭酸。明日は筋肉痛です。"],
-    [win && stars.player === 0, "★ゼロの炭酸マスター", "ノーダメージ勝利。コーラの神様が見ていました。"],
-    [!win && R > 1 && stars.player === R, "全敗コーラ使い", "全ラウンドで噴射。もはや才能、噴水の才能。"],
+    [win && stars.player === 0, "無傷の炭酸マスター", "一度も吹き出さずに勝利。コーラの神様が見ていました。"],
+    [!win && R > 1 && stars.com === 0, "完封負けコーラ使い", "COMに★を1つも付けられず完敗。もはや才能、噴水の才能。"],
     [d < 10, "キャップ、軽く咳した", "飛距離わずか。キャップ「ちょっと外の空気吸いたくて」。"],
     [win, "普通に強い人", "特にツッコミどころのない勝利。逆にツッコミどころでは？"],
   ];
@@ -432,11 +433,11 @@ function evaluate(win) {
 
 /* ---------- 最終結果＆シェア ---------- */
 async function showFinal() {
-  const win = stars.player < stars.com, ev = evaluate(win);
+  const win = stars.com >= R, ev = evaluate(win);   // COMの★がR個に達したらあなたの勝ち（先に★が溜まったほうが負け）
   const t = $("resTitle"); t.textContent = win ? "YOU WIN" : "YOU LOSE"; t.className = "res-title " + (win ? "win" : "lose");
-  $("resMsg").innerHTML = `★ あなた${stars.player} − COM${stars.com}（${R}ラウンド）<br>最長キャップ ${bestDist}m／${capGag(bestDist)}${capDiagram(bestDist)}`;
+  $("resMsg").innerHTML = `あなた ${starStr(stars.player)} − COM ${starStr(stars.com)}（${R === 1 ? "一本勝負" : "★" + R + "つで負け"}）<br>最長キャップ ${bestDist}m／${capGag(bestDist)}${capDiagram(bestDist)}`;
   const c = $("resComment"); c.innerHTML = `<b>称号「${ev.title}」</b>${ev.comment}`; c.classList.remove("hidden");
-  shareText = `COLA BATTLE ${win ? "勝利" : "敗北"}！ 称号「${ev.title}」 キャップ最長${bestDist}m ★あなた${stars.player}-COM${stars.com} #COLABATTLE #炭酸チキンレース #コーラシェイカー`;
+  shareText = `COLA BATTLE ${win ? "勝利" : "敗北"}！ 称号「${ev.title}」 キャップ最長${bestDist}m あなた${starStr(stars.player)} COM${starStr(stars.com)}（${R === 1 ? "一本勝負" : "★" + R + "つで負け"}） #COLABATTLE #炭酸チキンレース #コーラシェイカー`;
   if (/^https?:/.test(location.href)) shareText += " " + location.href.split("#")[0];
   await drawShareImage(win, ev);
   $("nextRow").classList.add("hidden"); $("finalBox").classList.remove("hidden"); $("result").classList.remove("hidden");
@@ -465,7 +466,7 @@ async function drawShareImage(win, ev) {
   x.textAlign = "left"; const F = s => `${s}px "Dela Gothic One"`;
   x.fillStyle = "#e8c69a"; x.font = F(30); x.fillText("COLA BATTLE", 520, 80);
   x.fillStyle = win ? "#ffd75a" : "#ff6a4d"; x.font = F(100); x.fillText(win ? "YOU WIN" : "YOU LOSE", 520, 190);
-  x.fillStyle = "#fff"; x.font = F(30); x.fillText(`★ あなた${stars.player} − COM${stars.com}（${R}R）`, 520, 255);
+  x.fillStyle = "#fff"; x.font = F(30); x.fillText(`あなた ${starStr(stars.player)} − COM ${starStr(stars.com)}`, 520, 255);
   x.fillStyle = "#ffe27a"; x.font = F(38); x.fillText(`キャップ最長 ${bestDist}m`, 520, 315);
   x.fillStyle = "#8fd0ff"; x.font = F(32); x.fillText(`称号「${ev.title}」`, 520, 385);
   x.fillStyle = "#cdb9a8"; x.font = F(25); wrap(ev.comment, 22).slice(0, 3).forEach((l, i) => x.fillText(l, 520, 445 + i * 38));
