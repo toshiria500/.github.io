@@ -105,6 +105,11 @@ body.playing .bg-b { border-color: #ffe3b88c; }
   box-shadow: 0 -16px 0 -5px #ffffffd0, 14px -8px 0 -5px #ffffffd0, 14px 8px 0 -5px #ffffffd0, 0 16px 0 -5px #ffffffd0, -14px 8px 0 -5px #ffffffd0, -14px -8px 0 -5px #ffffffd0;
   animation: popfx .6s ease-out forwards; }
 @keyframes popfx { 0% { transform: scale(.3); opacity: .95; } 60% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; border-width: 0; } }
+/* 結果画面で中身が縮んで重ならないようにする */
+.screen > *, #finalBox > * { flex-shrink: 0; }
+#resMsg { overflow: visible; }
+#resMsg svg { display: block; height: auto; }
+#shareImg { height: auto; display: block; }
 </style>
 </head>
 
@@ -179,6 +184,7 @@ body.playing .bg-b { border-color: #ffe3b88c; }
     </div>
     <div class="hintline" id="shareNote">画像は長押しでも保存できます。<br>シェアはスマホの共有メニューからXを選ぶと画像が付きます。</div>
     <div class="row"><button id="retry">もう一度</button><button class="sub" id="toTitle">タイトルへ</button></div>
+    <div class="hintline">※本ゲームのコーラはあくまでもゲームの演出です。実際の炭酸飲料は、振ってから開栓すると中身が吹き出します。絶対に真似せず、振らずにお楽しみください。</div>
   </div>
   <div class="row hidden" id="nextRow"><button id="next" class="big">次のラウンドへ</button></div>
   <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
@@ -353,12 +359,12 @@ function burst(who, power) {
   roundDist = dist; bestDist = Math.max(bestDist, dist); stars[who]++; updateScore();
   pressure = 100; updateView(); liquid.style.height = "100%";
   cap.style.transition = "transform 1.6s cubic-bezier(.1,.7,.3,1), opacity 1.6s ease-in .4s";
-  cap.style.transform = `translate(${Math.random() * 180 - 90}px, ${-Math.min(dist * 10, 950)}px) rotate(${Math.random() > .5 ? 900 : -900}deg)`;
+  cap.style.transform = `translate(${Math.random() * 14 - 7}px, ${-Math.min(dist * 10, 950)}px) rotate(${Math.random() > .5 ? 900 : -900}deg)`;
   cap.style.opacity = 0;
   for (let i = 0; i < 55; i++) {
     const s = document.createElement("div"); s.className = "spray";
     const z = 6 + Math.random() * 16; s.style.width = s.style.height = z + "px";
-    s.style.setProperty("--dx", (Math.random() * 300 - 150) + "px"); s.style.setProperty("--dy", (-80 - Math.random() * 280) + "px");
+    s.style.setProperty("--dx", (Math.random() * 200 - 100) + "px"); s.style.setProperty("--dy", (-120 - Math.random() * 320) + "px");
     s.style.animationDelay = Math.random() * 0.3 + "s"; bottle.appendChild(s);
   }
   for (let i = 0; i < 120; i++) setTimeout(() => bgBubble(true), i * 12);
@@ -370,12 +376,29 @@ function burst(who, power) {
   msg.textContent = "ブシャーッ！！";
   setTimeout(() => afterRound(who), 2100);
 }
-function capGag(d) { return d >= 60 ? "大気圏突破。JAXAに連絡を" : d >= 40 ? "隣町まで届いた" : d >= 20 ? "ご近所さんに当たった" : d >= 10 ? "ちょっと遠くまで" : "キャップ「ちょっと咳しただけ」"; }
+function capDiagram(d) {   // キャップが真上に飛んだ図：左=高さの目安、右=軌道（列を分けて、線と文字が重ならない配置）
+  const y = v => 235 - Math.min(v, 50) / 50 * 205, yc = Math.min(Math.max(y(d), 28), 176);
+  const marks = [[10, "🏠"], [20, "☁️"], [30, "✈️"], [40, "🚀"], [50, "🛰️"]].map(([m, e]) =>
+    `<text x="40" y="${y(m) + 4}" font-size="11" fill="#b8a69a" text-anchor="end">${m}m</text>` +
+    `<line x1="46" x2="104" y1="${y(m)}" y2="${y(m)}" stroke="#ffffff30" stroke-dasharray="3 4"/>` +
+    `<text x="75" y="${y(m) - 5}" font-size="15" text-anchor="middle">${e}</text>`).join("");
+  return `<svg viewBox="0 0 270 250" style="display:block;width:100%;max-width:250px;margin:10px auto 0" role="img" aria-label="キャップの飛距離">
+    <rect x="1" y="1" width="268" height="248" rx="12" fill="#ffffff08" stroke="#ffffff30"/>
+    <line x1="46" x2="46" y1="25" y2="235" stroke="#ffffff30"/>
+    <rect x="2" y="235" width="266" height="13" fill="#2a1a12"/>${marks}
+    <rect x="167" y="205" width="26" height="30" rx="6" fill="#3c1000" stroke="#ffffff55"/>
+    <rect x="167" y="218" width="26" height="9" fill="#b51d14"/>
+    <circle cx="173" cy="200" r="3" fill="#fff"/><circle cx="187" cy="196" r="4" fill="#fff"/><circle cx="180" cy="190" r="3" fill="#fff"/>
+    <line x1="180" x2="180" y1="184" y2="${yc + 12}" stroke="#ffe27a" stroke-dasharray="4 4"/>
+    <g transform="translate(180 ${yc}) rotate(25)"><rect x="-9" y="-5" width="18" height="10" rx="2" fill="#d8352a" stroke="#fff"/></g>
+    <text x="196" y="${yc + 4}" font-size="13" fill="#ffe27a">${d}m</text></svg>`;
+}
+function capGag(d) { return d >= 50 ? "気分は大気圏突破。JAXAに連絡を" : d >= 35 ? "飛行機とニアミスした" : d >= 25 ? "ご近所さんの屋根に着弾" : d >= 15 ? "ちょっと遠くまで" : "キャップ「ちょっと咳しただけ」"; }
 function afterRound(who) {
   $("resComment").classList.add("hidden");
   if (round < R) {
     const t = $("resTitle"); t.textContent = `ROUND ${round} 終了`; t.className = "res-title mid";
-    $("resMsg").innerHTML = `${who === "player" ? "あなたが吹き出した！" : "COMが吹き出した！"}（${pick(who === "player" ? (roundComShakes === 0 ? quipSolo : quipLose) : quipWin)}）<br>キャップ ${roundDist}m ／ ${capGag(roundDist)}<br>★ あなた${stars.player} − COM${stars.com}`;
+    $("resMsg").innerHTML = `${who === "player" ? "あなたが吹き出した！" : "COMが吹き出した！"}（${pick(who === "player" ? (roundComShakes === 0 ? quipSolo : quipLose) : quipWin)}）<br>キャップ ${roundDist}m ／ ${capGag(roundDist)}<br>★ あなた${stars.player} − COM${stars.com}${capDiagram(roundDist)}`;
     $("finalBox").classList.add("hidden"); $("nextRow").classList.remove("hidden");
     $("result").classList.remove("hidden");
   } else showFinal();
@@ -393,7 +416,7 @@ function evaluate(win) {
     [pcMode, "体感ゼロの旅人", "PCで遊ぶ勇気は認めよう。ただしコーラは何も感じていない。"],
     [st.timeouts >= 2, "時間切れの常習犯", "制限時間をただの目安だと思ってない？ 炭酸は待ってくれません。"],
     [st.strong >= 3 && !win, "全力フルスイング型", "腕力で解決しようとした結果がこちら。コーラは筋肉に屈しない。"],
-    [d >= 60, "宇宙開発コーラ", "キャップが成層圏に到達。次は月面でシェイクしましょう。"],
+    [d >= 50, "宇宙開発コーラ", "気分は成層圏。キャップが勝手に旅立った。次は月面でシェイクしましょう。"],
     [win && avg < 0.45 && st.shakes > 0, "炭酸ささやき師", "そっと優しく振って勝利。コーラもたぶん惚れてる。"],
     [win && st.shakes <= st.turns * MIN_SHAKES, "慎重すぎる事なかれ主義", "最小限だけ振って即パス。勝つために生きている…。"],
     [!win && avg < 0.45 && st.shakes > 0, "優しすぎた敗北者", "あんなにそっと振ったのに…。炭酸は気まぐれです。"],
@@ -411,7 +434,7 @@ function evaluate(win) {
 async function showFinal() {
   const win = stars.player < stars.com, ev = evaluate(win);
   const t = $("resTitle"); t.textContent = win ? "YOU WIN" : "YOU LOSE"; t.className = "res-title " + (win ? "win" : "lose");
-  $("resMsg").innerHTML = `★ あなた${stars.player} − COM${stars.com}（${R}ラウンド）<br>最長キャップ ${bestDist}m`;
+  $("resMsg").innerHTML = `★ あなた${stars.player} − COM${stars.com}（${R}ラウンド）<br>最長キャップ ${bestDist}m／${capGag(bestDist)}${capDiagram(bestDist)}`;
   const c = $("resComment"); c.innerHTML = `<b>称号「${ev.title}」</b>${ev.comment}`; c.classList.remove("hidden");
   shareText = `COLA BATTLE ${win ? "勝利" : "敗北"}！ 称号「${ev.title}」 キャップ最長${bestDist}m ★あなた${stars.player}-COM${stars.com} #COLABATTLE #炭酸チキンレース #コーラシェイカー`;
   if (/^https?:/.test(location.href)) shareText += " " + location.href.split("#")[0];
