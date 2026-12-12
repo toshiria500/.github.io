@@ -4,130 +4,137 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>COLA BATTLE - 炭酸吹き出しチキンレース</title>
-<meta name="claude:search" content="コーラのボトルを交代で振り合い、炭酸を吹き出させたほうが負けになる対COMのチキンレースゲーム。制限時間内にスマホを振るかボタンでシェイクし、圧力ゲージを見てパスする。タイトル画面、吹き出し演出、Xに投稿できるシェア用画像の生成つき。暗い茶色の背景にコーラ瓶のデザイン。">
+<meta name="claude:search" content="スマホを振ってコーラを交代で振り合い、炭酸を吹き出させたほうが負けになる、ツッコミどころ満載のギャグ系チキンレースゲーム。ラウンド制で吹き出した回数の★が少ないほうが勝ち。吹き出すとペットボトルのキャップが飛んで飛距離(m)が出る。行動に応じた称号と評価コメント、画像つきでXに共有できる。背景に炭酸の泡が浮かぶ暗い茶色のデザイン。">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; }
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-body {
-  margin: 0; min-height: 100vh; color: #fff;
+body { margin: 0; min-height: 100vh; color: #fff; font-family: 'Dela Gothic One', sans-serif;
   background: radial-gradient(ellipse at center, #34231c, #100b09 75%);
-  font-family: 'Dela Gothic One', sans-serif;
-  display: flex; align-items: center; justify-content: center; overflow-x: hidden;
-}
+  display: flex; align-items: center; justify-content: center; overflow-x: hidden; }
 button { font-family: inherit; }
 .hidden { display: none !important; }
-.container { width: 100%; max-width: 430px; text-align: center; padding: 14px 25px 22px; }
-h1 { letter-spacing: 5px; font-size: 24px; color: #e8c69a; margin: 0; font-weight: normal; }
-.subtitle { color: #b8a69a; font-size: 11px; letter-spacing: 2px; margin-top: 4px; }
+.pconly { display: none; } body.pc .pconly { display: inline-block; }
+#bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.bg-b { position: absolute; bottom: -30px; border-radius: 50%; border: 1px solid #ffffff55; opacity: 0;
+  background: radial-gradient(circle at 35% 30%, #ffffff55, #ffffff0d 70%); animation: bgrise linear forwards; }
+@keyframes bgrise { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .5; } 100% { transform: translateY(-115vh) translateX(24px); opacity: 0; } }
+.container { position: relative; z-index: 1; width: 100%; max-width: 430px; text-align: center; padding: 12px 25px 20px; }
+h1 { letter-spacing: 5px; font-size: 22px; color: #e8c69a; margin: 0; font-weight: normal; }
+.score { font-size: 12px; color: #f2d4ad; margin-top: 6px; letter-spacing: 1px; }
 
-/* 画面（タイトル・結果） */
-.screen {
-  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
-  align-items: center; gap: 14px; text-align: center; overflow-y: auto;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 22px calc(24px + env(safe-area-inset-bottom, 0px));
-  background: radial-gradient(ellipse at center, #3b281f, #0d0907 80%);
-}
-.screen > :first-child { margin-top: auto; }
-.screen > :last-child { margin-bottom: auto; }
-.logo { font-size: 58px; line-height: 1.05; letter-spacing: 4px; color: #e8c69a; margin: 0; font-weight: normal;
-  text-shadow: 0 4px 0 #6b1d12, 0 10px 26px #000; }
-.can { font-size: 76px; animation: float 2.2s ease-in-out infinite; }
+.screen { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  text-align: center; overflow-y: auto; background: radial-gradient(ellipse at center, #3b281f, #0d0907 80%);
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 22px calc(24px + env(safe-area-inset-bottom, 0px)); }
+#gate { z-index: 25; }
+.screen > :first-child { margin-top: auto; } .screen > :last-child { margin-bottom: auto; }
+.logo { font-size: 58px; line-height: 1.05; letter-spacing: 4px; color: #e8c69a; margin: 0; font-weight: normal; text-shadow: 0 4px 0 #6b1d12, 0 10px 26px #000; }
+.can { font-size: 72px; animation: float 2.2s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-12px) rotate(8deg); } }
+.subtitle { color: #b8a69a; font-size: 11px; letter-spacing: 1px; }
 .rules { font-size: 12px; line-height: 1.9; color: #cdb9a8; list-style: none; padding: 0; margin: 0; }
-button.big { font-size: 22px; padding: 16px 60px; }
+.gate-text { font-size: 14px; line-height: 1.9; color: #f2d4ad; max-width: 340px; margin: 0; }
 
-.turn { display: inline-block; margin-top: 10px; padding: 6px 18px; border-radius: 20px; font-size: 14px;
-  background: #ffffff14; border: 1px solid #ffffff30; color: #f2d4ad; min-width: 150px; }
-.turn.player { background: #2a6b3a; border-color: #6fd08a; }
-.turn.com { background: #6b2a2a; border-color: #d08a6f; }
+.turn { display: inline-block; margin-top: 8px; padding: 6px 18px; border-radius: 20px; font-size: 14px; min-width: 150px;
+  background: #ffffff14; border: 1px solid #ffffff30; color: #f2d4ad; }
+.turn.player { background: #2a6b3a; border-color: #6fd08a; } .turn.com { background: #6b2a2a; border-color: #d08a6f; }
 
-.bottle { position: relative; width: 145px; height: 340px; margin: 16px auto 10px;
-  transform: rotate(var(--tilt, 0deg)); transition: transform .12s; filter: drop-shadow(0 12px 20px #0009); }
+.bottle { position: relative; width: 145px; height: 340px; margin: 14px auto 10px; transform: rotate(var(--tilt, 0deg));
+  transition: transform .12s; filter: drop-shadow(0 12px 20px #0009); }
 .bottle.shaking { animation: shake .35s linear; }
 @keyframes shake { 0%,100% { translate: 0 0; } 20% { translate: -9px 3px; } 40% { translate: 9px -3px; } 60% { translate: -7px 2px; } 80% { translate: 7px -2px; } }
-.cap { position: absolute; top: 0; left: 52px; width: 41px; height: 27px; z-index: 4;
-  background: linear-gradient(90deg,#8e1710,#ef4930,#8e1710); border-radius: 5px 5px 2px 2px; border: 1px solid #a83b2c;
-  transition: transform .8s ease-out, opacity .8s; }
-.cap.gone { transform: translateY(-190px) rotate(60deg); opacity: 0; }
-.body { position: absolute; top: 22px; left: 15px; width: 115px; height: 315px; border-radius: 34px 34px 23px 23px;
+.cap { position: absolute; top: 0; left: 52px; width: 41px; height: 27px; z-index: 4; border: 1px solid #a83b2c;
+  background: linear-gradient(90deg,#8e1710,#ef4930,#8e1710); border-radius: 5px 5px 2px 2px; }
+.body { position: absolute; top: 22px; left: 15px; width: 115px; height: 315px; border-radius: 34px 34px 23px 23px; overflow: hidden;
   background: linear-gradient(90deg,#ffffff30,#ffffff05 15%,#00000020 35%,#ffffff15 70%,#ffffff35);
-  border: 2px solid #ffffff55; overflow: hidden; box-shadow: inset 5px 0 8px #ffffff25, inset -5px 0 10px #0008; }
+  border: 2px solid #ffffff55; box-shadow: inset 5px 0 8px #ffffff25, inset -5px 0 10px #0008; }
 .liquid { position: absolute; bottom: 0; width: 100%; height: 78%; overflow: hidden; transition: filter .3s, height .4s;
   background: linear-gradient(90deg,#190600,#541900 23%,#8a350d 48%,#3c1000 78%,#190600); }
-.liquid::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(100deg, transparent 10%, #ffffff17 35%, transparent 55%); }
-.liquid::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 12px;
-  background: linear-gradient(#fff6e8cc, #fff6e800); }
-.label { position: absolute; top: 125px; left: 0; width: 100%; height: 90px; z-index: 3;
-  background: linear-gradient(#b51d14,#730d0a); border-top: 2px solid #e4a65c; border-bottom: 2px solid #e4a65c;
-  display: flex; align-items: center; justify-content: center; flex-direction: column; box-shadow: 0 3px 10px #0008; }
+.liquid::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 10%, #ffffff17 35%, transparent 55%); }
+.liquid::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 12px; background: linear-gradient(#fff6e8cc, #fff6e800); }
+.label { position: absolute; top: 125px; left: 0; width: 100%; height: 90px; z-index: 3; background: linear-gradient(#b51d14,#730d0a);
+  border-top: 2px solid #e4a65c; border-bottom: 2px solid #e4a65c; display: flex; align-items: center; justify-content: center; flex-direction: column; box-shadow: 0 3px 10px #0008; }
 .label strong { font-family: Georgia, serif; font-size: 25px; font-style: italic; text-shadow: 1px 2px 3px #000; }
 .label small { font-size: 8px; letter-spacing: 3px; }
-.bubble { position: absolute; bottom: -10px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 35% 30%, #ffffffd9, #ffffff35 45%, #ffffff08 75%);
-  border: 1px solid #ffffff65; box-shadow: 0 0 4px #ffffff30; animation: rise var(--duration) linear forwards; }
-@keyframes rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .8; } 80% { opacity: .65; }
-  100% { transform: translateY(-300px) scale(1.2); opacity: 0; } }
+.bubble { position: absolute; bottom: -10px; border-radius: 50%; pointer-events: none; border: 1px solid #ffffff65; box-shadow: 0 0 4px #ffffff30;
+  background: radial-gradient(circle at 35% 30%, #ffffffd9, #ffffff35 45%, #ffffff08 75%); animation: rise var(--duration) linear forwards; }
+@keyframes rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .8; } 80% { opacity: .65; } 100% { transform: translateY(-300px) scale(1.2); opacity: 0; } }
 .spray { position: absolute; left: 62px; top: 14px; border-radius: 50%; z-index: 5; pointer-events: none;
   background: radial-gradient(circle at 35% 30%, #fff, #f3d9b0 60%, #b86a35); animation: spray 1.3s ease-out forwards; }
 @keyframes spray { 0% { transform: translate(0,0) scale(.5); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; } }
 
 .gauge-wrap { margin: 4px auto 0; width: 82%; }
 .gauge-label { font-size: 11px; color: #b8a69a; letter-spacing: 2px; text-align: left; margin: 6px 0 3px; }
-.gauge { height: 14px; border-radius: 8px; background: #ffffff15; border: 1px solid #ffffff30; overflow: hidden; }
+.gauge { height: 14px; border-radius: 8px; background: #ffffff15; border: 1px solid #ffffff30; overflow: hidden; } .gauge.t { height: 8px; }
 .fill { height: 100%; width: 0; background: linear-gradient(90deg,#4bc46a,#e8c840,#e8402a); background-size: 330px 100%; transition: width .3s; }
-.gauge.t { height: 8px; }
 .tfill { height: 100%; width: 0; background: linear-gradient(90deg,#6fb3ff,#fff); transition: width .1s linear; }
-
-.status { font-size: 14px; color: #f2d4ad; margin: 12px 0 10px; min-height: 40px; line-height: 1.5; }
-.row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.row + .row { margin-top: 10px; }
-button { background: linear-gradient(#a72a1d,#64120d); color: #fff; border: 1px solid #d48b5b; padding: 14px 26px;
-  border-radius: 30px; font-size: 15px; cursor: pointer; box-shadow: 0 4px 15px #0008; }
-button.sub { background: linear-gradient(#3b5d7a,#1d3347); border-color: #7fa8c8; }
-button.small { padding: 8px 18px; font-size: 12px; }
-button:active { transform: scale(.96); }
-button:disabled { opacity: .35; cursor: default; }
-.share { display: inline-block; text-decoration: none; color: #fff; font-size: 15px; padding: 14px 26px; border-radius: 30px;
-  border: 1px solid #8a8a8a; background: linear-gradient(#2b2b2b,#050505); box-shadow: 0 4px 15px #0008; }
+.status { font-size: 14px; color: #f2d4ad; margin: 12px 0 10px; min-height: 42px; line-height: 1.5; }
+.row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; } .row + .row { margin-top: 10px; }
+button { background: linear-gradient(#a72a1d,#64120d); color: #fff; border: 1px solid #d48b5b; padding: 14px 26px; border-radius: 30px; font-size: 15px; cursor: pointer; box-shadow: 0 4px 15px #0008; }
+button.sub { background: linear-gradient(#3b5d7a,#1d3347); border-color: #7fa8c8; } button.small { padding: 8px 16px; font-size: 12px; }
+button.big { font-size: 22px; padding: 16px 60px; } button.on { outline: 3px solid #ffd75a; }
+button:active { transform: scale(.96); } button:disabled { opacity: .35; cursor: default; }
 .sensor { font-size: 11px; color: #a9998d; margin-top: 4px; min-height: 16px; line-height: 1.5; }
-.copy { margin-top: 16px; font-size: 10px; color: #7d6f66; letter-spacing: 1px; }
+.copy { margin-top: 14px; font-size: 10px; color: #7d6f66; letter-spacing: 1px; }
 
-/* ゲームオーバー演出 */
 #flash { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; }
-#flash.lose { background: #ff3b1f; } #flash.win { background: #ffd75a; }
-#flash.go { animation: flash 1.1s ease-out; }
+#flash.lose { background: #ff3b1f; } #flash.win { background: #ffd75a; } #flash.go { animation: flash 1.1s ease-out; }
 @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
-#banner { position: fixed; left: 0; right: 0; top: 36%; z-index: 41; text-align: center; font-size: 68px; color: #fff;
-  text-shadow: 0 0 24px #f33, 0 5px 0 #700; pointer-events: none; opacity: 0; }
-#banner.go { animation: slam 1.6s forwards; }
-@keyframes slam { 0% { opacity: 0; transform: scale(3.2); } 14% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+#banner { position: fixed; left: 0; right: 0; top: 34%; z-index: 41; text-align: center; font-size: 66px; color: #fff; text-shadow: 0 0 24px #f33, 0 5px 0 #700; pointer-events: none; opacity: 0; }
+#banner small { display: block; font-size: 30px; color: #ffe27a; margin-top: 8px; }
+#banner.go { animation: slam 2s forwards; }
+@keyframes slam { 0% { opacity: 0; transform: scale(3.2); } 12% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
 #game.quake { animation: quake .7s; }
-@keyframes quake { 10% { transform: translate(-14px,7px) rotate(-1deg); } 30% { transform: translate(14px,-7px) rotate(1deg); }
-  50% { transform: translate(-10px,5px); } 70% { transform: translate(8px,-4px); } 100% { transform: none; } }
-.res-title { font-size: 54px; animation: pop .7s cubic-bezier(.2,1.6,.4,1); }
-.res-title.lose { color: #ff6a4d; text-shadow: 0 4px 0 #6b1d12; }
-.res-title.win { color: #ffd75a; text-shadow: 0 4px 0 #7a5a10; }
+@keyframes quake { 10% { transform: translate(-14px,7px) rotate(-1deg); } 30% { transform: translate(14px,-7px) rotate(1deg); } 50% { transform: translate(-10px,5px); } 70% { transform: translate(8px,-4px); } 100% { transform: none; } }
+.res-title { font-size: 50px; animation: pop .7s cubic-bezier(.2,1.6,.4,1); }
+.res-title.lose { color: #ff6a4d; text-shadow: 0 4px 0 #6b1d12; } .res-title.win { color: #ffd75a; text-shadow: 0 4px 0 #7a5a10; } .res-title.mid { color: #e8c69a; }
 @keyframes pop { 0% { transform: scale(.2) rotate(-8deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.comment { max-width: 360px; font-size: 13px; line-height: 1.7; color: #f2d4ad; background: #ffffff10; border: 1px solid #ffffff25; border-radius: 12px; padding: 10px 14px; }
+.comment b { display: block; font-size: 16px; color: #ffd75a; margin-bottom: 4px; font-weight: normal; }
 #shareImg { width: 100%; max-width: 380px; border-radius: 12px; border: 1px solid #ffffff30; box-shadow: 0 8px 30px #000a; }
-.hintline { font-size: 10px; color: #a9998d; margin-top: -6px; }
+.hintline { font-size: 10px; color: #a9998d; line-height: 1.6; max-width: 340px; }
+/* プレー中の背景：コーラの中で炭酸が弾ける */
+body.playing #bg { background: radial-gradient(ellipse at 50% 115%, #8a3a12 0%, #3f1606 45%, #140704 100%); }
+body.playing #bg::before { content: ""; position: absolute; inset: -20%;
+  background: radial-gradient(circle at 20% 30%, #ffb35a26, transparent 40%), radial-gradient(circle at 80% 65%, #ffb35a1c, transparent 45%);
+  animation: sway 8s ease-in-out infinite alternate; }
+@keyframes sway { to { transform: translate(6%, -4%) scale(1.1); } }
+body.playing .bg-b { border-color: #ffe3b88c; }
+.pop-b { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff9;
+  box-shadow: 0 -16px 0 -5px #ffffffd0, 14px -8px 0 -5px #ffffffd0, 14px 8px 0 -5px #ffffffd0, 0 16px 0 -5px #ffffffd0, -14px 8px 0 -5px #ffffffd0, -14px -8px 0 -5px #ffffffd0;
+  animation: popfx .6s ease-out forwards; }
+@keyframes popfx { 0% { transform: scale(.3); opacity: .95; } 60% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; border-width: 0; } }
 </style>
 </head>
 
 <body>
+<div id="bg"></div>
+
+<!-- スマホ専用ゲート（PC・タブレットのみ表示） -->
+<div id="gate" class="screen hidden">
+  <div class="can">📱</div>
+  <p class="gate-text">このゲームは体感を活かすためにスマホ専用となっております。<br>どうしても、PCでプレーする場合は、下のPC・タブレットで遊ぶをクリック/タップしてください。</p>
+  <button id="pcBtn" class="sub">PC・タブレットで遊ぶ</button>
+  <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
+</div>
 
 <!-- タイトル画面 -->
 <div id="title" class="screen">
   <div class="can">🥤</div>
   <h1 class="logo">COLA<br>BATTLE</h1>
-  <div class="subtitle">炭酸吹き出しチキンレース</div>
+  <div class="subtitle" id="tagline"></div>
   <ul class="rules">
-    <li>COMと交代でコーラを振り合おう</li>
-    <li>制限時間は7秒。1ターン2回は振らないといけない</li>
-    <li>炭酸が吹き出したほうが負け！</li>
+    <li>COMと交代でコーラを振り合おう。コツは弱く優しく！</li>
+    <li>1ターン7秒以内に2回以上。時間切れは強制シェイク</li>
+    <li>吹き出した人に★。最後に★が少ないほうが勝ち</li>
+    <li>吹っ飛んだキャップの飛距離も記録（役には立たない）</li>
   </ul>
+  <div class="row" id="roundSel">
+    <button class="sub small" data-r="1">1本勝負</button>
+    <button class="sub small on" data-r="3">3ラウンド</button>
+    <button class="sub small" data-r="5">5ラウンド</button>
+  </div>
   <button id="start" class="big">START</button>
   <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
 </div>
@@ -135,26 +142,20 @@ button:disabled { opacity: .35; cursor: default; }
 <!-- ゲーム画面 -->
 <div class="container" id="game">
   <h1>COLA BATTLE</h1>
+  <div class="score" id="score"></div>
   <div class="turn" id="turn"></div>
-
   <div class="bottle" id="bottle">
     <div class="cap" id="cap"></div>
-    <div class="body">
-      <div class="liquid" id="liquid"></div>
-      <div class="label"><strong>COLA</strong><small>SPARKLING DRINK</small></div>
-    </div>
+    <div class="body"><div class="liquid" id="liquid"></div>
+      <div class="label"><strong>COLA</strong><small>SPARKLING DRINK</small></div></div>
   </div>
-
   <div class="gauge-wrap">
-    <div class="gauge-label">PRESSURE</div>
-    <div class="gauge"><div class="fill" id="fill"></div></div>
-    <div class="gauge-label">TIME</div>
-    <div class="gauge t"><div class="tfill" id="tfill"></div></div>
+    <div class="gauge-label">PRESSURE</div><div class="gauge"><div class="fill" id="fill"></div></div>
+    <div class="gauge-label">TIME</div><div class="gauge t"><div class="tfill" id="tfill"></div></div>
   </div>
-
   <div class="status" id="msg"></div>
   <div class="row">
-    <button id="shakeBtn">シェイク！</button>
+    <button id="shakeBtn" class="pconly">シェイク！</button>
     <button id="passBtn" class="sub">パス</button>
   </div>
   <div class="sensor" id="sensorMsg"></div>
@@ -163,77 +164,121 @@ button:disabled { opacity: .35; cursor: default; }
 </div>
 
 <div id="flash"></div>
-<div id="banner">BURST!!</div>
+<div id="banner">BURST!!<small id="bdist"></small></div>
 
 <!-- 結果画面 -->
 <div id="result" class="screen hidden">
   <div class="res-title" id="resTitle"></div>
   <div class="status" id="resMsg" style="min-height:0;margin:0"></div>
-  <img id="shareImg" alt="シェア用画像">
-  <div class="hintline">画像は長押しでも保存できます</div>
-  <div class="row">
-    <a class="share" id="shareLink" href="#" target="_blank" rel="noopener">Xでシェアする</a>
-    <button class="sub" id="saveBtn">画像を保存・共有</button>
+  <div class="comment hidden" id="resComment"></div>
+  <div id="finalBox" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%">
+    <img id="shareImg" alt="シェア用画像">
+    <div class="row">
+      <button id="shareBtn">Xでシェア（画像つき）</button>
+      <button class="sub" id="saveBtn">画像を保存</button>
+    </div>
+    <div class="hintline" id="shareNote">画像は長押しでも保存できます。<br>シェアはスマホの共有メニューからXを選ぶと画像が付きます。</div>
+    <div class="row"><button id="retry">もう一度</button><button class="sub" id="toTitle">タイトルへ</button></div>
   </div>
-  <div class="row">
-    <button id="retry">もう一度</button>
-    <button class="sub" id="toTitle">タイトルへ</button>
-  </div>
+  <div class="row hidden" id="nextRow"><button id="next" class="big">次のラウンドへ</button></div>
   <div class="copy">Copyright © toshiria 2025 - <span class="year"></span> All Rights Reserved.</div>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const bottle = $("bottle"), liquid = $("liquid"), cap = $("cap"), game = $("game");
 const msg = $("msg"), turnEl = $("turn"), fill = $("fill"), tfill = $("tfill");
-const shakeBtn = $("shakeBtn"), passBtn = $("passBtn");
-const sensorMsg = $("sensorMsg"), sensorRow = $("sensorRow");
+const shakeBtn = $("shakeBtn"), passBtn = $("passBtn"), sensorMsg = $("sensorMsg"), sensorRow = $("sensorRow");
 
-const TURN_TIME = 7;     // 1ターンの制限時間（秒）
-const MIN_SHAKES = 2;    // 1ターンに最低振る回数
-
-let sensors = false, audioContext = null;
-let lastMagnitude = null, lastShake = 0, motionSeen = false;
-let pressure = 0, limit = 100, turn = "idle", shakes = 0, total = { player: 0, com: 0 };
-let timeLeft = 0, timer = null, shareBlob = null, shareText = "";
+const TURN_TIME = 7, MIN_SHAKES = 2;
+const ua = navigator.userAgent;
+const isPhone = /iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua));
+let pcMode = false, audioContext = null, motionSeen = false, lastMagnitude = null, lastShake = 0;
+let pressure = 0, limit = 100, turn = "idle", shakes = 0, timeLeft = 0, timer = null;
+let R = 3, round = 1, stars = { player: 0, com: 0 }, bestDist = 0, st = {}, roundDist = 0;
+let shareBlob = null, shareText = "";
+let roundComShakes = 0;   // このラウンドでCOMが振った回数（0のまま自爆＝COMの番なしで負け）
 
 document.querySelectorAll(".year").forEach(e => e.textContent = new Date().getFullYear());
+$("tagline").textContent = pick(["※このコーラは架空です。実在の炭酸飲料とは関係ありません","※ペットボトルは投げないでください","※飲む前に振りすぎ注意（このゲームでは飲めません）","※炭酸は人を裏切ります","※キャップの飛距離に深い意味はありません"]);
+if (!isPhone) $("gate").classList.remove("hidden");
 
-/* ---------- 演出（泡・音） ---------- */
+/* ---------- セリフ ---------- */
+const weakLines = ["そ〜っと…コーラ「くすぐったい」","繊細！ 炭酸が耳元でささやいている","ミリ単位のシェイク。職人か？","優しい。コーラも思わず頬を赤らめた"];
+const midLines = ["いい振りだ。何に対してかは知らんけど","シュワッ！ 理由はないけど楽しい","普通！ 逆にツッコミづらい！"];
+const strongLines = ["強い強い強い！！ 何と戦ってんの！？","ちょっ…コーラに恨みでもあるの？","腕力で解決しようとするな！","それはもうシェイクじゃなくてボクシング！"];
+const comLines = ["COM「ワイ、手ェ震えてるだけやで」","COM「そっと…そっと…」（目が泳いでいる）","COM「コーラとは対話や」","COM「冷静やで…冷静…」（汗だく）","COM「ほな、ちょっと振りますわ」"];
+const passLines = ["パス！ 逃げるが勝ち","COMにコーラを押し付けた！","「あとは頼んだ」と言わんばかりのパス"];
+const quipLose = ["自爆！ コーラは何も悪くない","吹き出した…顔にも炭酸がかかった気がする","おめでとう、あなたが今日の噴水です"];
+const quipWin = ["COMが噴いた！ 勝利の味は炭酸のように甘い","COM「ワイは悪ないで…コーラが悪いんや」","COM、まさかの自滅。ざまぁ！"];
+
+const quipSolo = ["COMの出番ゼロ！ ひとりで完結した！", "COM「ワイ、まだ何もしてへんで…？」", "開幕自爆。コーラが一番びっくりしている", "COMは見ていただけ。ただただ見ていた"];
+
+/* ---------- 体感（振動）---------- */
+const hLabel = document.createElement("label");
+hLabel.style.cssText = "position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";
+const hInput = document.createElement("input"); hInput.type = "checkbox"; hInput.setAttribute("switch", "");
+hLabel.appendChild(hInput); document.body.appendChild(hLabel);
+function haptic(kind) {     // Androidはvibrate、iPhoneはSafariのスイッチ触覚を試す（端末依存）
+  try {
+    if (navigator.vibrate) { navigator.vibrate(kind === "boom" ? [120, 50, 200, 50, 320] : 12); return; }
+    (kind === "boom" ? [0, 90, 190, 310, 450] : [0]).forEach(t => setTimeout(() => hLabel.click(), t));
+  } catch (e) {}
+}
+
+/* ---------- 泡・音 ---------- */
 function createBubble(power = 1) {
-  const count = Math.ceil(3 + power * 9);
-  for (let i = 0; i < count; i++) {
-    const b = document.createElement("div");
-    b.className = "bubble";
-    const size = 2 + Math.random() * (3 + power * 5);
-    b.style.width = b.style.height = size + "px";
-    b.style.left = Math.random() * 100 + "%";
+  const n = Math.ceil(3 + power * 9);
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement("div"); b.className = "bubble";
+    const s = 2 + Math.random() * (3 + power * 5);
+    b.style.width = b.style.height = s + "px"; b.style.left = Math.random() * 100 + "%";
     b.style.setProperty("--duration", (1.5 + Math.random() * 2.5) + "s");
-    liquid.appendChild(b);
-    setTimeout(() => b.remove(), 4500);
+    liquid.appendChild(b); setTimeout(() => b.remove(), 4500);
   }
 }
-function playNoise(duration, freq, vol, type = "highpass") {
+function bgBubble(fast) {
+  const b = document.createElement("div"); b.className = "bg-b";
+  const s = 3 + Math.random() * (fast ? 28 : 16);
+  b.style.cssText = `width:${s}px;height:${s}px;left:${Math.random() * 100}%;animation-duration:${fast ? 1.5 + Math.random() * 1.8 : 5 + Math.random() * 6}s`;
+  $("bg").appendChild(b); setTimeout(() => b.remove(), fast ? 3500 : 11500);
+}
+function playNoise(dur, freq, vol, type = "highpass") {
   if (!audioContext) return;
-  const len = Math.floor(audioContext.sampleRate * duration);
-  const buf = audioContext.createBuffer(1, len, audioContext.sampleRate);
-  const d = buf.getChannelData(0);
+  const len = Math.floor(audioContext.sampleRate * dur), buf = audioContext.createBuffer(1, len, audioContext.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
   const src = audioContext.createBufferSource(), f = audioContext.createBiquadFilter(), g = audioContext.createGain();
   src.buffer = buf; f.type = type; f.frequency.value = freq;
-  g.gain.setValueAtTime(vol, audioContext.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+  g.gain.setValueAtTime(vol, audioContext.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + dur);
   src.connect(f); f.connect(g); g.connect(audioContext.destination); src.start();
 }
 const playFizz = p => playNoise(0.15 + p * 0.35, 1800, 0.035 + p * 0.055);
+function tone(freq, start, dur, type = "triangle", vol = 0.15, slideTo = null) {
+  if (!audioContext) return;
+  const t = audioContext.currentTime + start, o = audioContext.createOscillator(), g = audioContext.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(audioContext.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function playWin() {   // 勝利SE：上昇ファンファーレ＋炭酸の拍手
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.25, "square", 0.07));
+  tone(1047, 0.5, 0.8, "triangle", 0.14); tone(1319, 0.5, 0.8, "triangle", 0.1); tone(1568, 0.5, 0.8, "triangle", 0.08);
+  for (let i = 0; i < 8; i++) setTimeout(() => playFizz(0.6), 600 + i * 90);
+}
+function playLose() {  // 敗北SE：悲しいトロンボーン＋ため息
+  tone(392, 0, 0.35, "sawtooth", 0.09, 370); tone(370, 0.4, 0.35, "sawtooth", 0.09, 349);
+  tone(349, 0.8, 0.35, "sawtooth", 0.09, 330); tone(311, 1.2, 1.2, "sawtooth", 0.11, 180);
+  playNoise(1.4, 700, 0.05, "lowpass");
+}
 
-/* ---------- 表示更新 ---------- */
+/* ---------- 表示 ---------- */
+function updateScore() { $("score").textContent = `ROUND ${round}/${R}　あなた ★${stars.player}　COM ★${stars.com}　（★は少ないほうが勝ち）`; }
 function updateView() {
   const p = Math.min(pressure, 100);
-  fill.style.width = p + "%";
-  liquid.style.height = (78 + p * 0.18) + "%";
-  turnEl.textContent = turn === "player" ? `あなたの番 ${Math.max(timeLeft, 0).toFixed(1)}s`
-    : turn === "com" ? "COMの番" : turn === "over" ? "ゲーム終了" : "";
+  fill.style.width = p + "%"; liquid.style.height = (78 + p * 0.18) + "%";
+  turnEl.textContent = turn === "player" ? `あなたの番 ${Math.max(timeLeft, 0).toFixed(1)}s` : turn === "com" ? "COMの番" : turn === "over" ? "BURST!" : "";
   turnEl.className = "turn " + (turn === "player" || turn === "com" ? turn : "");
   tfill.style.width = turn === "player" ? (timeLeft / TURN_TIME * 100) + "%" : "0%";
   const need = Math.max(0, MIN_SHAKES - shakes);
@@ -242,210 +287,248 @@ function updateView() {
   passBtn.textContent = turn === "player" && need > 0 ? `あと${need}回振る` : "パス";
 }
 
-/* ---------- ゲーム進行 ---------- */
-function newGame() {
-  pressure = 0; total = { player: 0, com: 0 };
-  limit = 45 + Math.random() * 50;       // 吹き出す限界（非公開）
-  turn = "player"; shakes = 0;
-  cap.classList.remove("gone");
-  document.querySelectorAll(".spray").forEach(e => e.remove());
-  $("result").classList.add("hidden");
-  msg.textContent = `あなたの番！ ${TURN_TIME}秒以内に${MIN_SHAKES}回以上振ってパス！`;
-  startTimer(); updateView();
+/* ---------- 進行 ---------- */
+function startGame() {
+  round = 1; stars = { player: 0, com: 0 }; bestDist = 0;
+  document.body.classList.add("playing");
+  st = { shakes: 0, sum: 0, strong: 0, timeouts: 0, turns: 0, solo: 0, forcedBurst: false, forcing: false, lastBurstPower: 0 };
+  newRound();
 }
+function newRound() {
+  pressure = 0; limit = 45 + Math.random() * 50; shakes = 0; roundComShakes = 0;
+  cap.style.cssText = ""; document.querySelectorAll(".spray").forEach(e => e.remove());
+  $("result").classList.add("hidden"); updateScore();
+  if (round % 2 === 0) { updateView(); startCom("このラウンドはCOMから！"); } else startPlayer("あなたの番！ 弱く優しく、2回以上振ってパス！");
+}
+function startPlayer(text) { turn = "player"; shakes = 0; st.turns++; msg.textContent = text; startTimer(); updateView(); }
 function startTimer() {
-  clearInterval(timer);
-  timeLeft = TURN_TIME;
-  timer = setInterval(() => {
-    if (turn !== "player") return;
-    timeLeft -= 0.1;
-    if (timeLeft <= 0) timeout(); else updateView();
-  }, 100);
+  clearInterval(timer); timeLeft = TURN_TIME;
+  timer = setInterval(() => { if (turn !== "player") return; timeLeft -= 0.1; if (timeLeft <= 0) timeout(); else updateView(); }, 100);
 }
 function timeout() {
-  clearInterval(timer); timeLeft = 0;
-  while (turn === "player" && shakes < MIN_SHAKES) doShake(1.5, "player");   // 時間切れ→強制シェイク
-  if (turn === "player") { msg.textContent = "時間切れ！ 強制的にパス"; startCom(); }
+  clearInterval(timer); timeLeft = 0; st.timeouts++;
+  msg.textContent = "時間切れ！ 強制シェイク！";
+  st.forcing = true;
+  while (turn === "player" && shakes < MIN_SHAKES) doShake(1.2, "player");
+  st.forcing = false;
+  if (turn === "player") startCom("時間切れ！ 強制的にパス");
 }
 function doShake(power, who) {
   if (turn !== who) return;
-  pressure += 5 + power * 8;
-  shakes++; total[who]++;
-  createBubble(power); playFizz(power);
-  liquid.style.filter = "brightness(1.25)";
-  setTimeout(() => liquid.style.filter = "brightness(1)", 300);
+  pressure += 5 + power * 11; shakes++;
+  if (who === "com") roundComShakes++;
+  if (who === "player") { st.shakes++; st.sum += power; if (power > 1.1) st.strong++; }
+  createBubble(power); playFizz(power); haptic("tick");
+  for (let i = 0; i < 2 + power * 4; i++) bgBubble(true);
+  liquid.style.filter = "brightness(1.25)"; setTimeout(() => liquid.style.filter = "brightness(1)", 300);
   bottle.classList.remove("shaking"); void bottle.offsetWidth; bottle.classList.add("shaking");
-  if (pressure >= limit) { burst(who); return; }
-  const name = who === "player" ? "あなた" : "COM";
-  msg.textContent = power > 1.1 ? `${name}が激しくシェイク！ シュワシュワッ！！` : `${name}がシェイク！ シュワッ！`;
+  if (pressure >= limit) { burst(who, power); return; }
+  msg.textContent = pick(who === "com" ? comLines : power < 0.5 ? weakLines : power > 1.1 ? strongLines : midLines);
   updateView();
 }
-function startCom() {
-  clearInterval(timer);
-  turn = "com"; shakes = 0;
-  msg.textContent = "COMの番です…";
-  updateView();
-  setTimeout(comStep, 900);
+function startCom(text) {
+  clearInterval(timer); turn = "com"; shakes = 0;
+  msg.textContent = text || "COMの番です…"; updateView();
+  setTimeout(comStep, 1000);
 }
 function comStep() {
   if (turn !== "com") return;
-  doShake(0.5 + Math.random() * 1.4, "com");
+  doShake(0.15 + Math.random() * 0.45, "com");     // COMは基本的に弱め
   if (turn !== "com") return;
-  const stop = shakes >= MIN_SHAKES && Math.random() < 0.2 + (pressure / 100) * 0.6;
-  if (stop) setTimeout(backToPlayer, 900); else setTimeout(comStep, 600 + Math.random() * 400);
-}
-function backToPlayer() {
-  if (turn !== "com") return;
-  turn = "player"; shakes = 0;
-  msg.textContent = `COMがパス。あなたの番！ ${TURN_TIME}秒以内に${MIN_SHAKES}回以上！`;
-  startTimer(); updateView();
+  const stop = shakes >= MIN_SHAKES && Math.random() < 0.25 + (pressure / 100) * 0.6;
+  if (stop) setTimeout(() => { if (turn === "com") startPlayer("COMがパス。あなたの番！"); }, 900);
+  else setTimeout(comStep, 600 + Math.random() * 400);
 }
 
-/* ---------- ゲームオーバー演出 ---------- */
-function burst(who) {
+/* ---------- 吹き出し演出 ---------- */
+function burst(who, power) {
   turn = "over"; clearInterval(timer);
-  pressure = 100; updateView();
-  liquid.style.height = "100%";
-  cap.classList.add("gone");
-  for (let i = 0; i < 55; i++) {
-    const s = document.createElement("div");
-    s.className = "spray";
-    const size = 6 + Math.random() * 16;
-    s.style.width = s.style.height = size + "px";
-    s.style.setProperty("--dx", (Math.random() * 300 - 150) + "px");
-    s.style.setProperty("--dy", (-80 - Math.random() * 280) + "px");
-    s.style.animationDelay = (Math.random() * 0.3) + "s";
-    bottle.appendChild(s);
+  const over = pressure - limit;
+  if (who === "player") {   // COMが一度も振らないうちに自爆した？
+    if (roundComShakes === 0) st.solo++;
+    if (st.forcing) st.forcedBurst = true;
+    st.lastBurstPower = power;
   }
-  playNoise(1.2, 500, 0.3, "lowpass"); playFizz(2); setTimeout(() => playFizz(2), 200);
-  if (navigator.vibrate) navigator.vibrate([200, 80, 300]);
+  const dist = Math.round((4 + over * 2 + power * 8 + Math.random() * 12) * 10) / 10;
+  roundDist = dist; bestDist = Math.max(bestDist, dist); stars[who]++; updateScore();
+  pressure = 100; updateView(); liquid.style.height = "100%";
+  cap.style.transition = "transform 1.6s cubic-bezier(.1,.7,.3,1), opacity 1.6s ease-in .4s";
+  cap.style.transform = `translate(${Math.random() * 180 - 90}px, ${-Math.min(dist * 10, 950)}px) rotate(${Math.random() > .5 ? 900 : -900}deg)`;
+  cap.style.opacity = 0;
+  for (let i = 0; i < 55; i++) {
+    const s = document.createElement("div"); s.className = "spray";
+    const z = 6 + Math.random() * 16; s.style.width = s.style.height = z + "px";
+    s.style.setProperty("--dx", (Math.random() * 300 - 150) + "px"); s.style.setProperty("--dy", (-80 - Math.random() * 280) + "px");
+    s.style.animationDelay = Math.random() * 0.3 + "s"; bottle.appendChild(s);
+  }
+  for (let i = 0; i < 120; i++) setTimeout(() => bgBubble(true), i * 12);
+  playNoise(1.2, 500, 0.3, "lowpass"); playFizz(2); setTimeout(() => playFizz(2), 200); haptic("boom");
   const f = $("flash"); f.className = who === "player" ? "lose" : "win"; void f.offsetWidth; f.classList.add("go");
+  $("bdist").textContent = `キャップ ${dist}m 吹っ飛んだ！`;
   const bn = $("banner"); bn.classList.remove("go"); void bn.offsetWidth; bn.classList.add("go");
   game.classList.remove("quake"); void game.offsetWidth; game.classList.add("quake");
-  msg.textContent = who === "player" ? "ブシャーッ！！" : "ブシャーッ！！ COMが噴いた！";
-  setTimeout(() => showResult(who), 1800);
+  msg.textContent = "ブシャーッ！！";
+  setTimeout(() => afterRound(who), 2100);
 }
-async function showResult(who) {
-  const lose = who === "player";
-  const t = $("resTitle");
-  t.textContent = lose ? "YOU LOSE" : "YOU WIN";
-  t.className = "res-title " + (lose ? "lose" : "win");
-  $("resMsg").textContent = lose ? "炭酸を吹き出してしまった…あなたの負け！" : "COMが吹き出した！あなたの勝ち！";
-  shareText = lose
-    ? `COLA BATTLEで炭酸を吹き出してしまった…💥 あなた${total.player}回・COM${total.com}回シェイクして敗北！`
-    : `COLA BATTLEでCOMに炭酸を吹き出させて勝利！🥤 あなた${total.player}回・COM${total.com}回シェイク！`;
-  const p = new URLSearchParams({ text: shareText, hashtags: "COLABATTLE,炭酸チキンレース,コーラシェイカー" });
-  if (/^https?:/.test(location.href)) p.set("url", location.href.split("#")[0]);
-  $("shareLink").href = "https://twitter.com/intent/tweet?" + p.toString();
-  await drawShareImage(lose);
-  $("result").classList.remove("hidden");
+function capGag(d) { return d >= 60 ? "大気圏突破。JAXAに連絡を" : d >= 40 ? "隣町まで届いた" : d >= 20 ? "ご近所さんに当たった" : d >= 10 ? "ちょっと遠くまで" : "キャップ「ちょっと咳しただけ」"; }
+function afterRound(who) {
+  $("resComment").classList.add("hidden");
+  if (round < R) {
+    const t = $("resTitle"); t.textContent = `ROUND ${round} 終了`; t.className = "res-title mid";
+    $("resMsg").innerHTML = `${who === "player" ? "あなたが吹き出した！" : "COMが吹き出した！"}（${pick(who === "player" ? (roundComShakes === 0 ? quipSolo : quipLose) : quipWin)}）<br>キャップ ${roundDist}m ／ ${capGag(roundDist)}<br>★ あなた${stars.player} − COM${stars.com}`;
+    $("finalBox").classList.add("hidden"); $("nextRow").classList.remove("hidden");
+    $("result").classList.remove("hidden");
+  } else showFinal();
 }
 
-/* ---------- シェア用画像（1200x630） ---------- */
+/* ---------- 評価コメント ---------- */
+function evaluate(win) {
+  const avg = st.shakes ? st.sum / st.shakes : 0, d = bestDist;
+  const rules = [
+    [st.solo >= 2 && !win, "開幕自爆の常連", "COMに一度も出番を与えず自滅。ひとり相撲ならぬ、ひとりシェイク。"],
+    [st.solo >= 1 && st.forcedBurst && !win, "考え中に自爆した人", "悩んでいる間に強制シェイクで自爆。コーラ「まだ何もしてないのに…」"],
+    [st.solo >= 1 && st.lastBurstPower > 1.5 && !win, "開幕フルスイング自爆", "最初から全力で振って自滅。COMはまだコーラに触れてもいない。潔すぎる。"],
+    [st.solo >= 1 && !win, "COM不要の孤高シェイカー", "COMのターンを待たずに自爆。コーラとのサシ勝負だった。"],
+    [pcMode && win, "ボタン連打マスター", "体感を捨てて勝利。スマホの意味とは…？ いや勝ちは勝ち。"],
+    [pcMode, "体感ゼロの旅人", "PCで遊ぶ勇気は認めよう。ただしコーラは何も感じていない。"],
+    [st.timeouts >= 2, "時間切れの常習犯", "制限時間をただの目安だと思ってない？ 炭酸は待ってくれません。"],
+    [st.strong >= 3 && !win, "全力フルスイング型", "腕力で解決しようとした結果がこちら。コーラは筋肉に屈しない。"],
+    [d >= 60, "宇宙開発コーラ", "キャップが成層圏に到達。次は月面でシェイクしましょう。"],
+    [win && avg < 0.45 && st.shakes > 0, "炭酸ささやき師", "そっと優しく振って勝利。コーラもたぶん惚れてる。"],
+    [win && st.shakes <= st.turns * MIN_SHAKES, "慎重すぎる事なかれ主義", "最小限だけ振って即パス。勝つために生きている…。"],
+    [!win && avg < 0.45 && st.shakes > 0, "優しすぎた敗北者", "あんなにそっと振ったのに…。炭酸は気まぐれです。"],
+    [st.shakes >= 15, "シェイク職人", "もはや腕が炭酸。明日は筋肉痛です。"],
+    [win && stars.player === 0, "★ゼロの炭酸マスター", "ノーダメージ勝利。コーラの神様が見ていました。"],
+    [!win && R > 1 && stars.player === R, "全敗コーラ使い", "全ラウンドで噴射。もはや才能、噴水の才能。"],
+    [d < 10, "キャップ、軽く咳した", "飛距離わずか。キャップ「ちょっと外の空気吸いたくて」。"],
+    [win, "普通に強い人", "特にツッコミどころのない勝利。逆にツッコミどころでは？"],
+  ];
+  const hit = rules.find(r => r[0]);
+  return hit ? { title: hit[1], comment: hit[2] } : { title: "コーラに愛されない人", comment: "次はもっと弱く、優しく、コーラの気持ちになって振ろう。" };
+}
+
+/* ---------- 最終結果＆シェア ---------- */
+async function showFinal() {
+  const win = stars.player < stars.com, ev = evaluate(win);
+  const t = $("resTitle"); t.textContent = win ? "YOU WIN" : "YOU LOSE"; t.className = "res-title " + (win ? "win" : "lose");
+  $("resMsg").innerHTML = `★ あなた${stars.player} − COM${stars.com}（${R}ラウンド）<br>最長キャップ ${bestDist}m`;
+  const c = $("resComment"); c.innerHTML = `<b>称号「${ev.title}」</b>${ev.comment}`; c.classList.remove("hidden");
+  shareText = `COLA BATTLE ${win ? "勝利" : "敗北"}！ 称号「${ev.title}」 キャップ最長${bestDist}m ★あなた${stars.player}-COM${stars.com} #COLABATTLE #炭酸チキンレース #コーラシェイカー`;
+  if (/^https?:/.test(location.href)) shareText += " " + location.href.split("#")[0];
+  await drawShareImage(win, ev);
+  $("nextRow").classList.add("hidden"); $("finalBox").classList.remove("hidden"); $("result").classList.remove("hidden");
+  win ? playWin() : playLose();
+}
 function rr(x, a, b, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); }
-async function drawShareImage(lose) {
+function wrap(s, n) { const o = []; for (let i = 0; i < s.length; i += n) o.push(s.slice(i, i + n)); return o; }
+async function drawShareImage(win, ev) {
   try { await document.fonts.load('40px "Dela Gothic One"'); } catch (e) {}
-  const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
-  const x = c.getContext("2d");
+  const c = document.createElement("canvas"); c.width = 1200; c.height = 630; const x = c.getContext("2d");
   const g = x.createRadialGradient(600, 315, 80, 600, 315, 760);
-  g.addColorStop(0, lose ? "#4a2018" : "#3a3014"); g.addColorStop(1, "#0d0907");
-  x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
-  for (let i = 0; i < 70; i++) {           // 吹き出した泡
+  g.addColorStop(0, win ? "#3a3014" : "#4a2018"); g.addColorStop(1, "#0d0907"); x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
+  for (let i = 0; i < 90; i++) {
+    x.beginPath(); x.arc(Math.random() * 1200, Math.random() * 630, 3 + Math.random() * 14, 0, 7);
+    x.fillStyle = `rgba(255,240,215,${0.08 + Math.random() * 0.15})`; x.fill();
+  }
+  for (let i = 0; i < 60; i++) {
     x.beginPath(); x.arc(70 + Math.random() * 400, 10 + Math.random() * 230, 4 + Math.random() * 16, 0, 7);
     x.fillStyle = `rgba(255,240,215,${0.25 + Math.random() * 0.5})`; x.fill();
   }
-  x.save(); x.translate(270, 340);          // ボトル
-  rr(x, -90, -150, 180, 420, 50); x.fillStyle = "#3c1000"; x.fill();
-  x.lineWidth = 4; x.strokeStyle = "rgba(255,255,255,.4)"; x.stroke();
+  x.save(); x.translate(270, 340);
+  rr(x, -90, -150, 180, 420, 50); x.fillStyle = "#3c1000"; x.fill(); x.lineWidth = 4; x.strokeStyle = "rgba(255,255,255,.4)"; x.stroke();
   x.fillStyle = "#b51d14"; x.fillRect(-88, 20, 176, 110);
   x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "italic 40px Georgia"; x.fillText("COLA", 0, 88);
-  x.save(); x.translate(110, -230); x.rotate(0.7); x.fillStyle = "#d8352a"; x.fillRect(-30, -18, 60, 36); x.restore();
-  x.restore();
-  x.textAlign = "left";
-  x.fillStyle = "#e8c69a"; x.font = '34px "Dela Gothic One"'; x.fillText("COLA BATTLE", 520, 110);
-  x.fillStyle = lose ? "#ff6a4d" : "#ffd75a"; x.font = '110px "Dela Gothic One"'; x.fillText(lose ? "YOU LOSE" : "YOU WIN", 520, 250);
-  x.fillStyle = "#fff"; x.font = '36px "Dela Gothic One"'; x.fillText(lose ? "炭酸を吹き出してしまった…" : "COMが炭酸を吹き出した！", 520, 340);
-  x.fillStyle = "#cdb9a8"; x.font = '28px "Dela Gothic One"'; x.fillText(`あなた ${total.player}回 / COM ${total.com}回`, 520, 410);
-  x.fillStyle = "#8fd0ff"; x.font = '28px "Dela Gothic One"'; x.fillText("#COLABATTLE #炭酸チキンレース", 520, 500);
-  x.fillStyle = "#7d6f66"; x.font = "20px sans-serif"; x.fillText("© toshiria", 520, 590);
+  x.save(); x.translate(110, -230); x.rotate(0.7); x.fillStyle = "#d8352a"; x.fillRect(-30, -18, 60, 36); x.restore(); x.restore();
+  x.textAlign = "left"; const F = s => `${s}px "Dela Gothic One"`;
+  x.fillStyle = "#e8c69a"; x.font = F(30); x.fillText("COLA BATTLE", 520, 80);
+  x.fillStyle = win ? "#ffd75a" : "#ff6a4d"; x.font = F(100); x.fillText(win ? "YOU WIN" : "YOU LOSE", 520, 190);
+  x.fillStyle = "#fff"; x.font = F(30); x.fillText(`★ あなた${stars.player} − COM${stars.com}（${R}R）`, 520, 255);
+  x.fillStyle = "#ffe27a"; x.font = F(38); x.fillText(`キャップ最長 ${bestDist}m`, 520, 315);
+  x.fillStyle = "#8fd0ff"; x.font = F(32); x.fillText(`称号「${ev.title}」`, 520, 385);
+  x.fillStyle = "#cdb9a8"; x.font = F(25); wrap(ev.comment, 22).slice(0, 3).forEach((l, i) => x.fillText(l, 520, 445 + i * 38));
+  x.fillStyle = "#8fd0ff"; x.font = F(22); x.fillText("#COLABATTLE #炭酸チキンレース", 520, 600);
+  x.fillStyle = "#7d6f66"; x.font = "20px sans-serif"; x.fillText("© toshiria", 60, 600);
   $("shareImg").src = c.toDataURL("image/png");
   shareBlob = await new Promise(r => c.toBlob(r, "image/png"));
 }
-$("saveBtn").addEventListener("click", async () => {
+$("shareBtn").addEventListener("click", async () => {
   if (!shareBlob) return;
   const file = new File([shareBlob], "cola-battle.png", { type: "image/png" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: shareText }); return; }
-    catch (e) { if (e.name === "AbortError") return; }
+  const data = { files: [file], text: shareText };
+  if (navigator.canShare && navigator.canShare(data)) {
+    try { await navigator.share(data); return; } catch (e) { if (e.name === "AbortError") return; }
   }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(shareBlob); a.download = "cola-battle.png"; a.click();
+  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText), "_blank", "noopener");
+  $("shareNote").innerHTML = "この環境では画像を自動で付けられませんでした。<br>画像を保存（長押し）して、Xの投稿に添付してね。";
+});
+$("saveBtn").addEventListener("click", () => {
+  if (!shareBlob) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(shareBlob); a.download = "cola-battle.png"; a.click();
 });
 
 /* ---------- 操作 ---------- */
-shakeBtn.addEventListener("click", () => doShake(0.7 + Math.random() * 0.8, "player"));
-passBtn.addEventListener("click", () => { if (turn === "player" && shakes >= MIN_SHAKES) startCom(); });
-$("retry").addEventListener("click", newGame);
-$("toTitle").addEventListener("click", () => {
-  turn = "idle"; clearInterval(timer);
-  $("result").classList.add("hidden"); $("title").classList.remove("hidden");
+shakeBtn.addEventListener("click", () => doShake(0.15 + Math.random() * 0.45, "player"));   // PC: COMと同じ弱めランダム、押した時だけ
+passBtn.addEventListener("click", () => { if (turn === "player" && shakes >= MIN_SHAKES) startCom(pick(passLines)); });
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("retry").addEventListener("click", startGame);
+$("toTitle").addEventListener("click", () => { turn = "idle"; clearInterval(timer); document.body.classList.remove("playing"); $("result").classList.add("hidden"); $("title").classList.remove("hidden"); });
+$("roundSel").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  R = +b.dataset.r; document.querySelectorAll("#roundSel button").forEach(x => x.classList.toggle("on", x === b));
 });
+$("pcBtn").addEventListener("click", () => { pcMode = true; document.body.classList.add("pc"); $("gate").classList.add("hidden"); });
 
 /* ---------- センサー ---------- */
 function handleMotion(e) {
-  const a = e.accelerationIncludingGravity;
-  if (!a) return;
+  const a = e.accelerationIncludingGravity; if (!a) return;
   const mag = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
   const change = lastMagnitude === null ? 0 : Math.abs(mag - lastMagnitude);
   motionSeen = true; lastMagnitude = mag;
   const now = Date.now();
-  if (change > 5 && now - lastShake > 280 && turn === "player") {
-    lastShake = now;
-    doShake(Math.max(0.3, Math.min(change / 20, 2)), "player");
-  }
+  if (change > 5 && now - lastShake > 280 && turn === "player") { lastShake = now; doShake(Math.max(0.2, Math.min(change / 20, 2)), "player"); }
 }
-function handleOrientation(e) {
-  if (e.gamma === null) return;
-  bottle.style.setProperty("--tilt", Math.max(-5, Math.min(5, e.gamma * 0.12)) + "deg");
+function handleOrientation(e) { if (e.gamma !== null) bottle.style.setProperty("--tilt", Math.max(-5, Math.min(5, e.gamma * 0.12)) + "deg"); }
+async function initAudio() {
+  try { if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)(); await audioContext.resume(); } catch (e) {}
 }
 async function enableSensors() {
   let granted = true;
-  try {   // iPhone(iOS13+)はタップ直後にrequestPermissionが必要
-    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-      granted = (await DeviceMotionEvent.requestPermission()) === "granted";
-    } else if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-      granted = (await DeviceOrientationEvent.requestPermission()) === "granted";
-    }
-  } catch (err) { granted = false; console.error(err); }
+  try {   // iPhoneはタップ直後にrequestPermissionが必要
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") granted = (await DeviceMotionEvent.requestPermission()) === "granted";
+    else if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") granted = (await DeviceOrientationEvent.requestPermission()) === "granted";
+  } catch (err) { granted = false; }
   if (granted) {
-    window.addEventListener("devicemotion", handleMotion);
-    window.addEventListener("deviceorientation", handleOrientation);
-    sensors = true; sensorMsg.textContent = "センサー確認中…";
+    window.addEventListener("devicemotion", handleMotion); window.addEventListener("deviceorientation", handleOrientation);
+    sensorMsg.textContent = "センサー確認中…";
     setTimeout(() => {
-      sensors = motionSeen;
-      sensorMsg.textContent = motionSeen ? "センサー: 有効（スマホを振ってね）"
-        : "センサーの値が取得できません。Safariで直接開いているか確認してください（ボタンでも遊べます）";
+      sensorMsg.textContent = motionSeen ? "センサー: 有効（弱く優しく振ってね）" : "センサーの値が取得できません。Safariで直接開いているか確認してください";
       sensorRow.classList.toggle("hidden", motionSeen);
     }, 1500);
   } else {
-    sensors = false;
-    sensorMsg.textContent = "センサーが許可されていません。ボタンでも遊べます。反応しない場合はページを再読み込みしてください";
+    sensorMsg.textContent = "センサーが許可されていません。反応しない場合はページを再読み込みしてください";
     sensorRow.classList.remove("hidden");
   }
-  try {
-    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    await audioContext.resume();
-  } catch (err) { console.error(err); }
+  await initAudio();
 }
 $("sensorBtn").addEventListener("click", enableSensors);
-
 $("start").addEventListener("click", async () => {
-  await enableSensors();
-  $("title").classList.add("hidden");
-  newGame();
+  if (pcMode) { sensorMsg.textContent = "PCモード: ボタンを押したときだけシェイクします（強さはランダム）"; await initAudio(); }
+  else await enableSensors();
+  $("title").classList.add("hidden"); startGame();
 });
 
+setInterval(() => { bgBubble(false); if (document.body.classList.contains("playing")) bgBubble(false); }, 250);
 setInterval(() => { if (turn === "player" || turn === "com") createBubble(0.15); }, 900);
+setInterval(() => {   // 炭酸が弾けるエフェクト＋弾ける振動（圧力が高いほど激しく）
+  if (turn !== "player" && turn !== "com") return;
+  if (Math.random() < 0.55 + pressure / 200) popFx();
+}, 200);
+function popFx() {
+  const p = document.createElement("div"); p.className = "pop-b";
+  p.style.left = Math.random() * 100 + "%"; p.style.top = Math.random() * 100 + "%";
+  $("bg").appendChild(p); setTimeout(() => p.remove(), 700);
+  if (!pcMode && Math.random() < 0.2 + pressure / 200) haptic("tick");
+}   // 高圧時のプチプチ感
 updateView();
 </script>
 </body>
