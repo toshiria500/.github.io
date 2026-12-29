@@ -355,11 +355,10 @@
             <div class="control-group font-controls">
                 <label id="font-label" for="font-name">端末内フォント:</label>
                 <input id="font-name" type="text" list="installed-fonts" autocomplete="off" placeholder="例: 游ゴシック"
-                    onfocus="loadInstalledFontOptions()"
-                    oninput="loadInstalledFontOptions()"
                     onkeydown="if (event.key === 'Enter') { event.preventDefault(); applyLocalFont(); }">
                 <datalist id="installed-fonts"></datalist>
                 <button class="btn-mini" id="font-apply-btn" onclick="applyLocalFont()">確認して適用</button>
+                <button class="btn-mini" id="font-options-btn" onclick="loadInstalledFontOptions()">候補を読み込む</button>
                 <input id="font-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
                     onchange="applyFontFile(this.files[0])">
                 <button class="btn-mini" id="font-file-btn" onclick="document.getElementById('font-file').click()">端末に保存したフォントを選択</button>
@@ -455,6 +454,7 @@
                 locationTimeout: "Location request timed out. Please try again.",
                 locationReady: "Sunrise and sunset are calculated using your device's local time.",
                 fontLabel: "DEVICE FONT:", fontPlaceholder: "e.g. Hiragino Sans / Noto Sans", fontApply: "APPLY FONT",
+                fontOptionsButton: "LOAD FONT CANDIDATES",
                 fontFileButton: "CHOOSE SAVED FONT",
                 fontNote: "Enter a system font such as Hiragino Sans (iPhone) or Noto Sans (Android) and apply it without a permission prompt. If unavailable, the OS default is used. You can also choose a saved font file.",
                 fontPrompt: "Enter an installed font name.", fontUnsupported: "This browser cannot check installed fonts.",
@@ -487,6 +487,7 @@
                 locationTimeout: "位置情報の取得がタイムアウトしました。もう一度お試しください。",
                 locationReady: "日の出・日の入りを端末のローカル時刻で表示しています。",
                 fontLabel: "端末内フォント:", fontPlaceholder: "例: Hiragino Sans / Noto Sans", fontApply: "フォントを適用",
+                fontOptionsButton: "候補を読み込む",
                 fontFileButton: "端末に保存したフォントを選択",
                 fontNote: "「Hiragino Sans」（iPhone）や「Noto Sans」（Android）などのフォント名を入力して適用できます。権限確認は不要です。端末にない場合は OS 標準フォントに切り替わります。保存したフォントファイルも選択できます。",
                 fontPrompt: "端末にあるフォント名を入力してください。", fontUnsupported: "このブラウザーは端末フォントの確認に対応していません。",
@@ -1117,35 +1118,8 @@
 
             button.disabled = true;
             try {
-                let selectedFamily = family;
-                let verified = false;
-
-                if (typeof window.queryLocalFonts === 'function') {
-                    try {
-                        const fonts = await window.queryLocalFonts();
-                        const datalist = document.getElementById('installed-fonts');
-                        const familyNames = [...new Set(fonts.map(font => font.family).filter(Boolean))]
-                            .sort((a, b) => a.localeCompare(b));
-                        datalist.replaceChildren(...familyNames.map(name => new Option(name, name)));
-                        const normalizedInput = normalizeFontName(family);
-                        const matchedFont = fonts.find(font => [
-                            font.family,
-                            font.fullName,
-                            font.postscriptName
-                        ].some(name => typeof name === 'string' && normalizeFontName(name) === normalizedInput));
-                        if (matchedFont) {
-                            selectedFamily = matchedFont.family;
-                            verified = true;
-                        }
-                    } catch (error) {
-                        if (!error || error.name !== 'NotAllowedError') throw error;
-                    }
-                }
-
-                applyFontFamily(selectedFamily);
-                status.textContent = verified
-                    ? `${selectedFamily}: ${messages.fontApplied}`
-                    : `${selectedFamily}: ${messages.fontAppliedUnverified}`;
+                applyFontFamily(family);
+                status.textContent = `${family}: ${messages.fontAppliedUnverified}`;
             } catch (error) {
                 status.textContent = messages.fontError;
             } finally {
@@ -1378,6 +1352,7 @@
             document.getElementById('font-label').textContent = d.fontLabel;
             document.getElementById('font-name').placeholder = d.fontPlaceholder;
             document.getElementById('font-apply-btn').textContent = d.fontApply;
+            document.getElementById('font-options-btn').textContent = d.fontOptionsButton;
             document.getElementById('font-file-btn').textContent = d.fontFileButton;
             document.getElementById('font-note').textContent = d.fontNote;
             document.getElementById('font-css-btn').textContent = d.fontCssButton;
