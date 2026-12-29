@@ -82,6 +82,21 @@
             font: inherit;
         }
 
+        .font-controls textarea {
+            flex-basis: 100%;
+            width: 100%;
+            min-height: 7rem;
+            padding: 10px;
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.25);
+            color: var(--text-main);
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 0.65rem;
+            line-height: 1.5;
+            resize: vertical;
+        }
+
         .font-controls input::placeholder {
             color: var(--text-dim);
         }
@@ -340,6 +355,8 @@
             <div class="control-group font-controls">
                 <label id="font-label" for="font-name">端末内フォント:</label>
                 <input id="font-name" type="text" list="installed-fonts" autocomplete="off" placeholder="例: 游ゴシック"
+                    onfocus="loadInstalledFontOptions()"
+                    oninput="loadInstalledFontOptions()"
                     onkeydown="if (event.key === 'Enter') { event.preventDefault(); applyLocalFont(); }">
                 <datalist id="installed-fonts"></datalist>
                 <button class="btn-mini" id="font-apply-btn" onclick="applyLocalFont()">確認して適用</button>
@@ -348,6 +365,10 @@
                 <button class="btn-mini" id="font-file-btn" onclick="document.getElementById('font-file').click()">端末に保存したフォントを選択</button>
                 <span id="font-status" role="status" aria-live="polite">フォント名を入力してください</span>
                 <span id="font-note" class="font-note">スマホでは「ファイル」アプリやダウンロードから .ttf / .otf / .woff / .woff2 を選べます。選択したファイルはこのページ内だけで使用し、送信しません。再読み込み後は再選択してください。</span>
+                <button class="btn-mini" id="font-css-btn" onclick="generateObsCss()">時計用 OBS CSS を生成</button>
+                <button class="btn-mini" id="font-css-copy-btn" onclick="copyObsCss()">CSS をコピー</button>
+                <textarea id="font-css-output" readonly
+                    placeholder="フォント名を入力して「時計用 OBS CSS を生成」を押してください。"></textarea>
             </div>
         </div>
 
@@ -407,6 +428,8 @@
         let lastSyncAttemptTime = 0;
         let currentLang = 'jp';
         let activeFontName = '';
+        let selectedFontFile = null;
+        let installedFontOptionsPromise = null;
         let chimeEnabled = false;
         let chimeStatus = 'off';
         let currentBaseOffset = 9; // Default to Tokyo
@@ -441,6 +464,10 @@
                 fontFileApplied: "Font file loaded and applied.",
                 fontFileError: "Could not load this font file. Choose a valid TTF, OTF, WOFF, or WOFF2 font.",
                 fontDenied: "Font access was denied.", fontError: "Could not check installed fonts.",
+                fontCssButton: "GENERATE CLOCK OBS CSS", fontCssCopy: "COPY CSS",
+                fontCssPlaceholder: "Enter a font name and select GENERATE CLOCK OBS CSS.",
+                fontCssGenerated: "Clock-only OBS CSS generated.", fontCssCopied: "OBS CSS copied.",
+                fontCssCopyError: "Could not copy the CSS. Select it and copy manually.",
                 days: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
                 months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
             },
@@ -469,6 +496,10 @@
                 fontFileApplied: "フォントファイルを読み込んで適用しました。",
                 fontFileError: "フォントファイルを読み込めませんでした。有効な TTF / OTF / WOFF / WOFF2 ファイルを選択してください。",
                 fontDenied: "フォントへのアクセスが許可されませんでした。", fontError: "端末フォントを確認できませんでした。",
+                fontCssButton: "時計用 OBS CSS を生成", fontCssCopy: "CSS をコピー",
+                fontCssPlaceholder: "フォント名を入力して「時計用 OBS CSS を生成」を押してください。",
+                fontCssGenerated: "時計表示だけ用の OBS CSS を生成しました。", fontCssCopied: "OBS CSS をコピーしました。",
+                fontCssCopyError: "CSS をコピーできませんでした。選択して手動でコピーしてください。",
                 days: ["日", "月", "火", "水", "木", "金", "土"],
                 months: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
             }
@@ -948,6 +979,42 @@
             activeFontName = family;
         }
 
+        async function loadInstalledFontOptions() {
+            const status = document.getElementById('font-status');
+            const messages = L10N[currentLang];
+
+            if (typeof window.queryLocalFonts !== 'function') {
+                status.textContent = messages.fontUnsupported;
+                return;
+            }
+
+            if (!installedFontOptionsPromise) {
+                installedFontOptionsPromise = window.queryLocalFonts()
+                    .then(fonts => {
+                        const familyNames = [...new Set(fonts.map(font => font.family).filter(Boolean))]
+                            .sort((a, b) => a.localeCompare(b));
+                        const datalist = document.getElementById('installed-fonts');
+                        datalist.replaceChildren(...familyNames.map(name => new Option(name, name)));
+                        return familyNames;
+                    })
+                    .catch(error => {
+                        installedFontOptionsPromise = null;
+                        if (error && error.name === 'NotAllowedError') {
+                            status.textContent = messages.fontDenied;
+                        } else {
+                            status.textContent = messages.fontError;
+                        }
+                        throw error;
+                    });
+            }
+
+            try {
+                await installedFontOptionsPromise;
+            } catch (error) {
+                return;
+            }
+        }
+
         function readFontFile(file) {
             if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
 
@@ -960,6 +1027,52 @@
                 reader.onerror = () => reject(reader.error || new Error('Could not read font file.'));
                 reader.readAsArrayBuffer(file);
             });
+        }
+
+        function arrayBufferToBase64(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+                binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+            }
+            return btoa(binary);
+        }
+
+        function getFontDataUrl(file, buffer) {
+            const extension = (file.name.match(/\.(ttf|otf|woff2?)$/i) || ['', ''])[1].toLowerCase();
+            const mimeTypes = {
+                ttf: 'font/ttf',
+                otf: 'font/otf',
+                woff: 'font/woff',
+                woff2: 'font/woff2'
+            };
+            return `data:${mimeTypes[extension] || 'application/octet-stream'};base64,${arrayBufferToBase64(buffer)}`;
+        }
+
+        function getLocalIsoWithOffset(date) {
+            const offsetMinutes = -date.getTimezoneOffset();
+            const sign = offsetMinutes >= 0 ? '+' : '-';
+            const absoluteOffset = Math.abs(offsetMinutes);
+            const offsetHours = String(Math.floor(absoluteOffset / 60)).padStart(2, '0');
+            const offsetRemainder = String(absoluteOffset % 60).padStart(2, '0');
+            const local = [
+                date.getFullYear(),
+                String(date.getMonth() + 1).padStart(2, '0'),
+                String(date.getDate()).padStart(2, '0')
+            ].join('-');
+            const time = [
+                String(date.getHours()).padStart(2, '0'),
+                String(date.getMinutes()).padStart(2, '0'),
+                String(date.getSeconds()).padStart(2, '0')
+            ].join(':');
+            return `${local}T${time}${sign}${offsetHours}:${offsetRemainder}`;
+        }
+
+        function toCssCommentText(text) {
+            return String(text)
+                .replace(/\*\//g, '* /')
+                .replace(/[\r\n]+/g, ' ');
         }
 
         function enableLocation() {
@@ -1049,6 +1162,7 @@
             const fontName = file.name.replace(/\.(ttf|otf|woff2?)$/i, '').trim();
 
             button.disabled = true;
+            selectedFontFile = null;
             try {
                 const family = `SavedFont-${Date.now()}`;
                 const fontFace = new FontFace(family, await readFontFile(file));
@@ -1057,12 +1171,94 @@
 
                 applyFontFamily(family);
                 activeFontName = fontName || file.name;
+                selectedFontFile = file;
+                document.getElementById('font-name').value = '';
                 status.textContent = `${activeFontName}: ${messages.fontFileApplied}`;
             } catch (error) {
                 status.textContent = messages.fontFileError;
             } finally {
                 button.disabled = false;
                 document.getElementById('font-file').value = '';
+            }
+        }
+
+        async function generateObsCss() {
+            const input = document.getElementById('font-name');
+            const output = document.getElementById('font-css-output');
+            const status = document.getElementById('font-status');
+            const family = input.value.trim();
+            const messages = L10N[currentLang];
+
+            if (!family && !selectedFontFile) {
+                status.textContent = messages.fontPrompt;
+                input.focus();
+                return false;
+            }
+
+            const button = document.getElementById('font-css-btn');
+            button.disabled = true;
+            try {
+                let cssFamily;
+                let fontFace = '';
+                let fontSource;
+
+                if (!family && selectedFontFile) {
+                    const buffer = await readFontFile(selectedFontFile);
+                    const dataUrl = getFontDataUrl(selectedFontFile, buffer);
+                    const extension = (selectedFontFile.name.match(/\.(ttf|otf|woff2?)$/i) || ['', ''])[1].toLowerCase();
+                    const formatNames = { ttf: 'truetype', otf: 'opentype', woff: 'woff', woff2: 'woff2' };
+                    cssFamily = JSON.stringify('ObsSavedFont');
+                    fontFace = `@font-face {\n  font-family: "ObsSavedFont";\n  src: url("${dataUrl}") format("${formatNames[extension] || 'truetype'}");\n}\n\n`;
+                    fontSource = `Saved font file: ${selectedFontFile.name}`;
+                } else {
+                    cssFamily = JSON.stringify(family)
+                        .replace(/\u2028/g, '\\u2028')
+                        .replace(/\u2029/g, '\\u2029');
+                    fontSource = `Font name: ${family}`;
+                }
+
+                const generatedAt = getLocalIsoWithOffset(new Date());
+                const comment = [
+                    'OBS Browser Source: clock display only',
+                    `Generated: ${generatedAt}`,
+                    toCssCommentText(fontSource)
+                ].join('\n');
+                output.value = `/* ${comment} */\n${fontFace}.clock-container,\n.clock-container * {\n  font-family: ${cssFamily}, sans-serif !important;\n}`;
+                status.textContent = messages.fontCssGenerated;
+                output.focus();
+                output.select();
+                return true;
+            } catch (error) {
+                status.textContent = messages.fontFileError;
+                return false;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function copyObsCss() {
+            const output = document.getElementById('font-css-output');
+            const status = document.getElementById('font-status');
+            const messages = L10N[currentLang];
+
+            if (!output.value) {
+                const generated = await generateObsCss();
+                if (!generated) return;
+            }
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(output.value);
+                } else {
+                    output.focus();
+                    output.select();
+                    if (!document.execCommand('copy')) throw new Error('Copy command failed.');
+                }
+                status.textContent = messages.fontCssCopied;
+            } catch (error) {
+                output.focus();
+                output.select();
+                status.textContent = messages.fontCssCopyError;
             }
         }
 
@@ -1184,6 +1380,9 @@
             document.getElementById('font-apply-btn').textContent = d.fontApply;
             document.getElementById('font-file-btn').textContent = d.fontFileButton;
             document.getElementById('font-note').textContent = d.fontNote;
+            document.getElementById('font-css-btn').textContent = d.fontCssButton;
+            document.getElementById('font-css-copy-btn').textContent = d.fontCssCopy;
+            document.getElementById('font-css-output').placeholder = d.fontCssPlaceholder;
             document.getElementById('location-btn').textContent = d.locationButton;
             setLocationStatus(locationStatusKey);
             document.getElementById('font-status').textContent = activeFontName
