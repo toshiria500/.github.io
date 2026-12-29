@@ -489,6 +489,7 @@
                 fontFileButton: "CHOOSE SAVED FONT",
                 fontNote: "Enter a system font such as Hiragino Sans (iPhone) or Noto Sans (Android) and apply it without a permission prompt. If unavailable, the OS default is used. You can also choose a saved font file.",
                 fontPrompt: "Enter an installed font name.", fontUnsupported: "This browser cannot check installed fonts.",
+                fontIosStaticList: "iPhone/iPad uses the static iOS system font and common font candidates.",
                 fontNotFound: "No exact match. Choose the installed font name from the input suggestions; no file extension is needed.", fontApplied: "Font applied.",
                 fontAppliedUnverified: "Font preference applied. If unavailable, the OS default is used.",
                 fontFilePrompt: "Choose a saved font file to use it on this page.",
@@ -524,6 +525,7 @@
                 fontFileButton: "端末に保存したフォントを選択",
                 fontNote: "「Hiragino Sans」（iPhone）や「Noto Sans」（Android）などのフォント名を入力して適用できます。権限確認は不要です。端末にない場合は OS 標準フォントに切り替わります。保存したフォントファイルも選択できます。",
                 fontPrompt: "端末にあるフォント名を入力してください。", fontUnsupported: "このブラウザーは端末フォントの確認に対応していません。",
+                fontIosStaticList: "iPhone / iPad は既知の iOS system font + 一般フォントの静的候補を使用します。",
                 fontNotFound: "入力名と一致するフォントがありません。入力欄の候補から端末のフォント名を選んでください（拡張子は不要です）。", fontApplied: "フォントを適用しました。",
                 fontAppliedUnverified: "フォント名を設定しました。端末にない場合は OS 標準フォントに切り替わります。",
                 fontFilePrompt: "保存済みのフォントファイルを選択すると、このページで使用できます。",
@@ -998,24 +1000,35 @@
         }
 
         function applyFontFamily(family) {
-            const cssFamily = [
-                JSON.stringify(family),
-                'system-ui',
-                '-apple-system',
-                'BlinkMacSystemFont',
-                '"Segoe UI"',
-                '"Yu Gothic UI"',
-                'Meiryo',
-                'sans-serif'
-            ].join(', ');
+            const cssFamily = buildCssFamily(family);
             document.documentElement.style.setProperty('--app-font', cssFamily);
             document.documentElement.style.setProperty('--clock-font', cssFamily);
             activeFontName = family;
         }
 
+        function formatCssFamily(family) {
+            const genericFamilies = new Set([
+                '-apple-system', 'system-ui', 'sans-serif', 'serif', 'monospace',
+                'cursive', 'fantasy', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded'
+            ]);
+            return genericFamilies.has(family) ? family : JSON.stringify(family);
+        }
+
+        function buildCssFamily(family) {
+            if (family === '-apple-system') {
+                return '-apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif';
+            }
+            return `${formatCssFamily(family)}, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif`;
+        }
+
         async function loadInstalledFontOptions() {
             const status = document.getElementById('font-status');
             const messages = L10N[currentLang];
+
+            if (isIOSDevice()) {
+                status.textContent = messages.fontIosStaticList;
+                return;
+            }
 
             if (typeof window.queryLocalFonts !== 'function') {
                 status.textContent = messages.fontUnsupported;
@@ -1059,6 +1072,137 @@
             document.getElementById('font-name').value = family;
             document.getElementById('font-status').textContent =
                 `${family}: ${L10N[currentLang].fontCandidateSelected}`;
+        }
+
+        function isIOSDevice() {
+            const userAgent = navigator.userAgent || '';
+            const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent);
+            const isIPadOSDesktop = navigator.platform === 'MacIntel' &&
+                (navigator.maxTouchPoints || 0) > 1;
+            return isAppleMobile || isIPadOSDesktop;
+        }
+
+        function setPlatformFontCandidates() {
+            const select = document.getElementById('font-candidate-select');
+            const messages = L10N[currentLang];
+            const candidates = isIOSDevice()
+                ? [
+                    ['-apple-system', 'iOS system font / SF Pro / SF Pro JP'],
+                    ['Academy Engraved LET', 'Academy Engraved LET'],
+                    ['Al Nile', 'Al Nile'],
+                    ['American Typewriter', 'American Typewriter'],
+                    ['Apple Color Emoji', 'Apple Color Emoji'],
+                    ['Apple SD Gothic Neo', 'Apple SD Gothic Neo'],
+                    ['Apple Symbols', 'Apple Symbols'],
+                    ['Arial Hebrew', 'Arial Hebrew'],
+                    ['Arial Rounded MT Bold', 'Arial Rounded MT Bold'],
+                    ['SF Pro', 'SF Pro'],
+                    ['SF Pro JP', 'SF Pro JP'],
+                    ['SF Compact', 'SF Compact'],
+                    ['SF Mono', 'SF Mono'],
+                    ['New York', 'New York'],
+                    ['Avenir', 'Avenir'],
+                    ['Avenir Next', 'Avenir Next'],
+                    ['Avenir Next Condensed', 'Avenir Next Condensed'],
+                    ['Apple Chancery', 'Apple Chancery'],
+                    ['Baskerville', 'Baskerville'],
+                    ['Bodoni 72', 'Bodoni 72'],
+                    ['Bodoni 72 Oldstyle', 'Bodoni 72 Oldstyle'],
+                    ['Bodoni 72 Smallcaps', 'Bodoni 72 Smallcaps'],
+                    ['Bodoni Ornaments', 'Bodoni Ornaments'],
+                    ['Bradley Hand', 'Bradley Hand'],
+                    ['Chalkboard SE', 'Chalkboard SE'],
+                    ['Chalkduster', 'Chalkduster'],
+                    ['Charter', 'Charter'],
+                    ['Cochin', 'Cochin'],
+                    ['Copperplate', 'Copperplate'],
+                    ['Damascus', 'Damascus'],
+                    ['Devanagari Sangam MN', 'Devanagari Sangam MN'],
+                    ['Didot', 'Didot'],
+                    ['DIN Alternate', 'DIN Alternate'],
+                    ['DIN Condensed', 'DIN Condensed'],
+                    ['Euphemia UCAS', 'Euphemia UCAS'],
+                    ['Farah', 'Farah'],
+                    ['Futura', 'Futura'],
+                    ['Galvji', 'Galvji'],
+                    ['Geeza Pro', 'Geeza Pro'],
+                    ['Gill Sans', 'Gill Sans'],
+                    ['Grantha Sangam MN', 'Grantha Sangam MN'],
+                    ['Helvetica', 'Helvetica'],
+                    ['Impact', 'Impact'],
+                    ['Kailasa', 'Kailasa'],
+                    ['Kefa III', 'Kefa III'],
+                    ['Khmer Sangam MN', 'Khmer Sangam MN'],
+                    ['Kohinoor Bangla', 'Kohinoor Bangla'],
+                    ['Kohinoor Devanagari', 'Kohinoor Devanagari'],
+                    ['Kohinoor Gujarati', 'Kohinoor Gujarati'],
+                    ['Kohinoor Telugu', 'Kohinoor Telugu'],
+                    ['Lao Sangam MN', 'Lao Sangam MN'],
+                    ['Malayalam Sangam MN', 'Malayalam Sangam MN'],
+                    ['Hoefler Text', 'Hoefler Text'],
+                    ['Marker Felt', 'Marker Felt'],
+                    ['Menlo', 'Menlo'],
+                    ['Mishafi', 'Mishafi'],
+                    ['Mukta Mahee', 'Mukta Mahee'],
+                    ['Myanmar Sangam MN', 'Myanmar Sangam MN'],
+                    ['Noteworthy', 'Noteworthy'],
+                    ['Noto Nastaliq Urdu', 'Noto Nastaliq Urdu'],
+                    ['Noto Sans Kannada', 'Noto Sans Kannada'],
+                    ['Noto Sans Oriya', 'Noto Sans Oriya'],
+                    ['Noto Sans Sunuwar', 'Noto Sans Sunuwar'],
+                    ['Noto Serif Myanmar', 'Noto Serif Myanmar'],
+                    ['Optima', 'Optima'],
+                    ['Papyrus', 'Papyrus'],
+                    ['Party LET', 'Party LET'],
+                    ['PingFang HK', 'PingFang HK'],
+                    ['PingFang MO', 'PingFang MO'],
+                    ['PingFang SC', 'PingFang SC'],
+                    ['PingFang TC', 'PingFang TC'],
+                    ['Rockwell', 'Rockwell'],
+                    ['Savoye LET', 'Savoye LET'],
+                    ['Sinhala Sangam MN', 'Sinhala Sangam MN'],
+                    ['Snell Roundhand', 'Snell Roundhand'],
+                    ['STIX Two Math', 'STIX Two Math'],
+                    ['STIX Two Text', 'STIX Two Text'],
+                    ['Symbol', 'Symbol'],
+                    ['Tamil Sangam MN', 'Tamil Sangam MN'],
+                    ['Thonburi', 'Thonburi'],
+                    ['Trebuchet MS', 'Trebuchet MS'],
+                    ['Verdana', 'Verdana'],
+                    ['Zapf Dingbats', 'Zapf Dingbats'],
+                    ['Zapfino', 'Zapfino'],
+                    ['Hiragino Sans', 'Hiragino Sans'],
+                    ['Hiragino Kaku Gothic ProN', 'Hiragino Kaku Gothic ProN'],
+                    ['Hiragino Mincho ProN', 'Hiragino Mincho ProN'],
+                    ['Hiragino Maru Gothic ProN', 'Hiragino Maru Gothic ProN'],
+                    ['Arial', 'Arial'],
+                    ['Helvetica Neue', 'Helvetica Neue'],
+                    ['Times New Roman', 'Times New Roman'],
+                    ['Courier New', 'Courier New'],
+                    ['Georgia', 'Georgia'],
+                    ['Palatino', 'Palatino']
+                ]
+                : [
+                    ['Hiragino Sans', 'Hiragino Sans'],
+                    ['Hiragino Kaku Gothic ProN', 'Hiragino Kaku Gothic ProN'],
+                    ['Hiragino Maru Gothic ProN', 'Hiragino Maru Gothic ProN'],
+                    ['Yu Gothic', 'Yu Gothic'],
+                    ['Yu Gothic UI', 'Yu Gothic UI'],
+                    ['Meiryo', 'Meiryo'],
+                    ['Noto Sans', 'Noto Sans'],
+                    ['Noto Sans JP', 'Noto Sans JP'],
+                    ['Noto Sans CJK JP', 'Noto Sans CJK JP'],
+                    ['Noto Serif', 'Noto Serif'],
+                    ['Noto Serif JP', 'Noto Serif JP'],
+                    ['Roboto', 'Roboto'],
+                    ['Droid Sans', 'Droid Sans'],
+                    ['Arial', 'Arial'],
+                    ['Helvetica Neue', 'Helvetica Neue']
+                ];
+            select.replaceChildren(
+                new Option(messages.fontCandidatePlaceholder, ''),
+                ...candidates.map(([value, label]) => new Option(label, value))
+            );
         }
 
         function readFontFile(file) {
@@ -1230,9 +1374,11 @@
                     fontFace = `@font-face {\n  font-family: "ObsSavedFont";\n  src: url("${dataUrl}") format("${formatNames[extension] || 'truetype'}");\n}\n\n`;
                     fontSource = `Saved font file: ${selectedFontFile.name}`;
                 } else {
-                    cssFamily = JSON.stringify(family)
-                        .replace(/\u2028/g, '\\u2028')
-                        .replace(/\u2029/g, '\\u2029');
+                    cssFamily = family === '-apple-system'
+                        ? '-apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif'
+                        : `${formatCssFamily(family)
+                            .replace(/\u2028/g, '\\u2028')
+                            .replace(/\u2029/g, '\\u2029')}, sans-serif`;
                     fontSource = `Font name: ${family}`;
                 }
 
@@ -1242,7 +1388,7 @@
                     `Generated: ${generatedAt}`,
                     toCssCommentText(fontSource)
                 ].join('\n');
-                output.value = `/* ${comment} */\n${fontFace}.clock-container,\n.clock-container * {\n  font-family: ${cssFamily}, sans-serif !important;\n}`;
+                output.value = `/* ${comment} */\n${fontFace}.clock-container,\n.clock-container * {\n  font-family: ${cssFamily} !important;\n}`;
                 status.textContent = messages.fontCssGenerated;
                 output.focus();
                 output.select();
@@ -1424,6 +1570,7 @@
             else document.exitFullscreen().catch(() => { });
         }
 
+        setPlatformFontCandidates();
         window.onload = () => {
             document.getElementById('year').textContent = new Date().getFullYear();
             syncWithNICT();
