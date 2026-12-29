@@ -82,6 +82,17 @@
             font: inherit;
         }
 
+        .font-controls select {
+            flex: 1 1 180px;
+            min-width: min(180px, 100%);
+            padding: 7px 10px;
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            background: rgba(0, 0, 0, 0.25);
+            color: var(--text-main);
+            font: inherit;
+        }
+
         .font-controls textarea {
             flex-basis: 100%;
             width: 100%;
@@ -357,6 +368,24 @@
                 <input id="font-name" type="text" list="installed-fonts" autocomplete="off" placeholder="例: 游ゴシック"
                     onkeydown="if (event.key === 'Enter') { event.preventDefault(); applyLocalFont(); }">
                 <datalist id="installed-fonts"></datalist>
+                <select id="font-candidate-select" onchange="selectFontCandidate(this.value)">
+                    <option value="">フォント候補を選択...</option>
+                    <option value="Hiragino Sans">Hiragino Sans</option>
+                    <option value="Hiragino Kaku Gothic ProN">Hiragino Kaku Gothic ProN</option>
+                    <option value="Hiragino Maru Gothic ProN">Hiragino Maru Gothic ProN</option>
+                    <option value="Yu Gothic">Yu Gothic</option>
+                    <option value="Yu Gothic UI">Yu Gothic UI</option>
+                    <option value="Meiryo">Meiryo</option>
+                    <option value="Noto Sans">Noto Sans</option>
+                    <option value="Noto Sans JP">Noto Sans JP</option>
+                    <option value="Noto Sans CJK JP">Noto Sans CJK JP</option>
+                    <option value="Noto Serif">Noto Serif</option>
+                    <option value="Noto Serif JP">Noto Serif JP</option>
+                    <option value="Roboto">Roboto</option>
+                    <option value="Droid Sans">Droid Sans</option>
+                    <option value="Arial">Arial</option>
+                    <option value="Helvetica Neue">Helvetica Neue</option>
+                </select>
                 <button class="btn-mini" id="font-apply-btn" onclick="applyLocalFont()">確認して適用</button>
                 <button class="btn-mini" id="font-options-btn" onclick="loadInstalledFontOptions()">候補を読み込む</button>
                 <input id="font-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
@@ -455,6 +484,8 @@
                 locationReady: "Sunrise and sunset are calculated using your device's local time.",
                 fontLabel: "DEVICE FONT:", fontPlaceholder: "e.g. Hiragino Sans / Noto Sans", fontApply: "APPLY FONT",
                 fontOptionsButton: "LOAD FONT CANDIDATES",
+                fontCandidatePlaceholder: "SELECT A FONT CANDIDATE...",
+                fontCandidateSelected: "Font candidate selected. Select APPLY FONT to apply it.",
                 fontFileButton: "CHOOSE SAVED FONT",
                 fontNote: "Enter a system font such as Hiragino Sans (iPhone) or Noto Sans (Android) and apply it without a permission prompt. If unavailable, the OS default is used. You can also choose a saved font file.",
                 fontPrompt: "Enter an installed font name.", fontUnsupported: "This browser cannot check installed fonts.",
@@ -488,6 +519,8 @@
                 locationReady: "日の出・日の入りを端末のローカル時刻で表示しています。",
                 fontLabel: "端末内フォント:", fontPlaceholder: "例: Hiragino Sans / Noto Sans", fontApply: "フォントを適用",
                 fontOptionsButton: "候補を読み込む",
+                fontCandidatePlaceholder: "フォント候補を選択...",
+                fontCandidateSelected: "フォント候補を選択しました。「フォントを適用」で適用できます。",
                 fontFileButton: "端末に保存したフォントを選択",
                 fontNote: "「Hiragino Sans」（iPhone）や「Noto Sans」（Android）などのフォント名を入力して適用できます。権限確認は不要です。端末にない場合は OS 標準フォントに切り替わります。保存したフォントファイルも選択できます。",
                 fontPrompt: "端末にあるフォント名を入力してください。", fontUnsupported: "このブラウザーは端末フォントの確認に対応していません。",
@@ -996,6 +1029,11 @@
                             .sort((a, b) => a.localeCompare(b));
                         const datalist = document.getElementById('installed-fonts');
                         datalist.replaceChildren(...familyNames.map(name => new Option(name, name)));
+                        const select = document.getElementById('font-candidate-select');
+                        select.replaceChildren(
+                            new Option(messages.fontCandidatePlaceholder, ''),
+                            ...familyNames.map(name => new Option(name, name))
+                        );
                         return familyNames;
                     })
                     .catch(error => {
@@ -1014,6 +1052,13 @@
             } catch (error) {
                 return;
             }
+        }
+
+        function selectFontCandidate(family) {
+            if (!family) return;
+            document.getElementById('font-name').value = family;
+            document.getElementById('font-status').textContent =
+                `${family}: ${L10N[currentLang].fontCandidateSelected}`;
         }
 
         function readFontFile(file) {
@@ -1353,6 +1398,8 @@
             document.getElementById('font-name').placeholder = d.fontPlaceholder;
             document.getElementById('font-apply-btn').textContent = d.fontApply;
             document.getElementById('font-options-btn').textContent = d.fontOptionsButton;
+            document.getElementById('font-candidate-select').options[0].textContent =
+                d.fontCandidatePlaceholder;
             document.getElementById('font-file-btn').textContent = d.fontFileButton;
             document.getElementById('font-note').textContent = d.fontNote;
             document.getElementById('font-css-btn').textContent = d.fontCssButton;
