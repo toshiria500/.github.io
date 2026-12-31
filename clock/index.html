@@ -170,6 +170,179 @@
             transition: background 2s ease;
         }
 
+        .view-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .view-tab {
+            min-width: 8rem;
+        }
+
+        .view-panel.hidden {
+            display: none;
+        }
+
+        .countdown-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: clamp(22rem, 55vh, 38rem);
+            font-family: var(--clock-font);
+            text-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+        }
+
+        .countdown-label {
+            color: var(--accent);
+            font-size: clamp(0.7rem, 2vw, 1rem);
+            font-weight: 800;
+            letter-spacing: 0.15em;
+            margin-bottom: 1.5rem;
+        }
+
+        .countdown-days {
+            font-size: clamp(1.1rem, 6vw, 3.5rem);
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .countdown-unit {
+            color: var(--text-dim);
+            font-size: clamp(0.8rem, 2vw, 1.2rem);
+            font-weight: 800;
+            margin: 0.18em 0 0;
+        }
+
+        .countdown-time {
+            display: flex;
+            align-items: flex-end;
+            font-size: clamp(1.1rem, 6vw, 5rem);
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        .countdown-roll-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            line-height: 1;
+            white-space: nowrap;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .countdown-days-wrap {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            margin-right: 0.25em;
+            flex-shrink: 1;
+        }
+
+        .roll-digit {
+            display: inline-block;
+            box-sizing: border-box;
+            width: 1em;
+            height: 1.45em;
+            overflow: hidden;
+            vertical-align: bottom;
+            margin-right: 0.06em;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 0.08em;
+            background: rgba(0, 0, 0, 0.22);
+            box-shadow: inset 0 0 0.18em rgba(0, 0, 0, 0.55);
+        }
+
+        .roll-track {
+            display: flex;
+            flex-direction: column;
+            transform: translateY(0);
+            will-change: transform;
+        }
+
+        .roll-track > span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 1.45em;
+            line-height: 1;
+            flex: 0 0 1.45em;
+            text-align: center;
+        }
+
+        .roll-separator {
+            display: inline-block;
+            width: 0.45em;
+            text-align: center;
+            line-height: 1;
+            margin-right: 0.06em;
+        }
+
+        .roll-time-unit {
+            display: block;
+            width: 100%;
+            text-align: center;
+            font-size: 0.48em;
+            font-weight: 800;
+            color: var(--text-dim);
+            margin-top: 0.18em;
+        }
+
+        .roll-hour-group {
+            display: flex;
+            align-items: flex-end;
+            flex-direction: column;
+            margin-right: 0.25em;
+            flex-shrink: 1;
+        }
+
+        .roll-hour-group.inline {
+            flex-direction: row;
+            align-items: flex-end;
+        }
+
+        .roll-hour-digits,
+        .roll-unit-group {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .roll-minute-digits,
+        .roll-second-digits {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .roll-unit-group {
+            flex-direction: column;
+            align-items: center;
+            margin-right: 0.25em;
+            flex-shrink: 1;
+        }
+
+        .roll-hour-unit {
+            display: block;
+            width: 100%;
+            margin-top: 0.18em;
+            font-size: 0.38em;
+            line-height: 1;
+            text-align: center;
+            color: var(--text-dim);
+            font-weight: 800;
+        }
+
+
+        .countdown-target {
+            color: var(--text-dim);
+            font-size: clamp(0.65rem, 1.8vw, 0.9rem);
+            margin-top: 1.5rem;
+        }
+
         .clock-container {
             display: flex;
             flex-direction: column;
@@ -400,7 +573,13 @@
             </div>
         </div>
 
+        <div class="view-tabs">
+            <button class="btn-mini view-tab btn-active" id="clock-tab" onclick="setView('clock')">時計</button>
+            <button class="btn-mini view-tab" id="countdown-tab" onclick="setView('countdown')">年越し</button>
+        </div>
+
         <div class="glass-box main-display" id="main-sky">
+            <div id="clock-panel" class="view-panel">
             <div id="sync-status" class="sync-indicator">
                 <div id="sync-dot" class="dot"></div>
                 <span id="sync-label">NICT待機中</span>
@@ -432,7 +611,6 @@
                     <div id="time-ny" class="world-time">--:--:--</div>
                 </div>
             </div>
-
             <div class="astro-details">
                     <div class="astro-item"><span class="astro-label" id="lbl-offset">同期方式</span><span
                         id="sync-method">Initializing...</span></div>
@@ -445,6 +623,19 @@
                         <span id="location-status" role="status" aria-live="polite">位置情報はこのページ内で日の出・日の入りの計算だけに使用します。座標や地名は表示せず、サーバーにも送信しません。</span>
                     </div>
                 </div>
+            </div>
+
+            <div id="countdown-panel" class="view-panel countdown-panel hidden">
+                <div class="countdown-label" id="countdown-label">次の年越しまで</div>
+                <div class="countdown-roll-row">
+                    <div class="countdown-days-wrap">
+                        <div class="countdown-days" id="countdown-days"></div>
+                        <div class="countdown-unit" id="countdown-days-unit">日</div>
+                    </div>
+                    <div class="countdown-time" id="countdown-time"></div>
+                </div>
+                <div class="countdown-target" id="countdown-target">端末のローカル年越し</div>
+            </div>
         </div>
     </main>
 
@@ -473,6 +664,13 @@
                 chimePat: "TIME SIGNAL:", chimeOff: "OFF", chimeOn: "PLAYING", chimeError: "UNAVAILABLE",
                 offset: "SYNC SOURCE", sun: "SUNRISE / SUNSET (ESTIMATE, DEVICE LOCAL TIME)",
                 fs: "FULL", sync: "NICT SYNC",
+                clockTab: "CLOCK", countdownTab: "NEW YEAR",
+                countdownLabel: "UNTIL NEXT NEW YEAR",
+                countdownDaysUnit: "DAYS",
+                countdownHourUnit: "H",
+                countdownMinuteUnit: "M",
+                countdownSecondUnit: "S",
+                countdownTargetPrefix: "Local new year:",
                 localLabel: "LOCAL (DEVICE)",
                 locationButton: "ALLOW LOCATION FOR SUN TIMES",
                 locationNote: "Location is used only in this page to calculate sunrise and sunset. Coordinates and place names are not shown or sent to the server.",
@@ -509,6 +707,13 @@
                 chimePat: "時報音声:", chimeOff: "オフ", chimeOn: "再生中", chimeError: "再生できません",
                 offset: "同期元", sun: "日の出 / 日入り（推定・端末のローカル時刻）",
                 fs: "全画面", sync: "NICT同期",
+                clockTab: "時計", countdownTab: "年越し",
+                countdownLabel: "次の年越しまで",
+                countdownDaysUnit: "日",
+                countdownHourUnit: "時間",
+                countdownMinuteUnit: "分",
+                countdownSecondUnit: "秒",
+                countdownTargetPrefix: "端末のローカル年越し:",
                 localLabel: "デバイスの時計",
                 locationButton: "位置情報を許可して表示",
                 locationNote: "位置情報はこのページ内で日の出・日の入りの計算だけに使用します。座標や地名は表示せず、サーバーにも送信しません。",
@@ -1435,10 +1640,170 @@
             return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`;
         }
 
+        function setView(view) {
+            const isClock = view === 'clock';
+            document.getElementById('clock-panel').classList.toggle('hidden', !isClock);
+            document.getElementById('countdown-panel').classList.toggle('hidden', isClock);
+            document.getElementById('clock-tab').classList.toggle('btn-active', isClock);
+            document.getElementById('countdown-tab').classList.toggle('btn-active', !isClock);
+        }
+
+        function getNextLocalNewYear(now) {
+            const currentYearStart = new Date(now.getFullYear(), 0, 1);
+            return now >= currentYearStart
+                ? new Date(now.getFullYear() + 1, 0, 1)
+                : currentYearStart;
+        }
+
+        function updateCountdown(now) {
+            const target = getNextLocalNewYear(now);
+            const remaining = Math.max(0, target.getTime() - now.getTime());
+            const days = Math.floor(remaining / 86400000);
+            const hours = Math.floor((remaining % 86400000) / 3600000);
+            const minutes = Math.floor((remaining % 3600000) / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000);
+            const d = L10N[currentLang];
+
+            setRollValue(document.getElementById('countdown-days'),
+                String(days).padStart(3, '0'), false, null, [9, 9, 9]);
+            setRollValue(document.getElementById('countdown-time'),
+                `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
+                true, d, [2, 9, 5, 9, 5, 9]);
+            document.getElementById('countdown-label').textContent = d.countdownLabel;
+            document.getElementById('countdown-days-unit').textContent = d.countdownDaysUnit;
+            document.getElementById('countdown-target').textContent =
+                `${d.countdownTargetPrefix} ${target.getFullYear()}/01/01 00:00`;
+        }
+
+        function createRollDigit(maxDigit) {
+            const digit = document.createElement('span');
+            digit.className = 'roll-digit';
+            const track = document.createElement('span');
+            track.className = 'roll-track';
+            track.style.transition = 'none';
+            digit.append(track);
+            digit.dataset.current = '';
+            return digit;
+        }
+
+        function createRollItem(value) {
+            const item = document.createElement('span');
+            item.textContent = value;
+            return item;
+        }
+
+        function setRollDigit(digit, value, maxDigit) {
+            const oldValue = digit.dataset.current;
+            const track = digit.querySelector('.roll-track');
+            if (oldValue === value) return;
+
+            const newNumber = Number(value);
+
+            if (oldValue === '') {
+                track.style.transition = 'none';
+                track.replaceChildren(createRollItem(value));
+                track.style.transform = 'translateY(0)';
+                digit.dataset.current = value;
+                return;
+            }
+
+            track.style.transition = 'none';
+            track.replaceChildren(createRollItem(value), createRollItem(oldValue));
+            track.style.transform = 'translateY(-1.45em)';
+            digit.dataset.current = value;
+            requestAnimationFrame(() => {
+                track.style.transition = 'transform 220ms cubic-bezier(.22,.61,.36,1)';
+                track.style.transform = 'translateY(0)';
+            });
+            const finishRoll = () => {
+                track.style.transition = 'none';
+                track.replaceChildren(createRollItem(value));
+                track.style.transform = 'translateY(0)';
+            };
+            track.addEventListener('transitionend', finishRoll, { once: true });
+            setTimeout(finishRoll, 260);
+        }
+
+        function setRollValue(container, value, withColons, messages = null, ranges = null) {
+            const renderKey = withColons ? 'time' : 'days';
+            if (container.dataset.render !== renderKey) {
+                container.replaceChildren();
+                if (withColons) {
+                    const hourGroup = document.createElement('span');
+                    hourGroup.className = 'roll-hour-group';
+                    const hourDigits = document.createElement('span');
+                    hourDigits.className = 'roll-hour-digits';
+                    hourDigits.append(createRollDigit(ranges ? ranges[0] : 9));
+                    hourDigits.append(createRollDigit(ranges ? ranges[1] : 9));
+                    const hourUnit = document.createElement('span');
+                    hourUnit.className = 'roll-hour-unit';
+                    hourGroup.append(hourDigits, hourUnit);
+
+                    const minuteGroup = document.createElement('span');
+                    minuteGroup.className = 'roll-unit-group';
+                    const minuteDigits = document.createElement('span');
+                    minuteDigits.className = 'roll-minute-digits';
+                    minuteDigits.append(createRollDigit(ranges ? ranges[2] : 9));
+                    minuteDigits.append(createRollDigit(ranges ? ranges[3] : 9));
+                    const minuteUnit = document.createElement('span');
+                    minuteUnit.className = 'roll-time-unit roll-minute-unit';
+                    minuteGroup.append(minuteDigits, minuteUnit);
+
+                    const secondGroup = document.createElement('span');
+                    secondGroup.className = 'roll-unit-group';
+                    const secondDigits = document.createElement('span');
+                    secondDigits.className = 'roll-second-digits';
+                    secondDigits.append(createRollDigit(ranges ? ranges[4] : 9));
+                    secondDigits.append(createRollDigit(ranges ? ranges[5] : 9));
+                    const secondUnit = document.createElement('span');
+                    secondUnit.className = 'roll-time-unit roll-second-unit';
+                    secondGroup.append(secondDigits, secondUnit);
+
+                    container.append(hourGroup, minuteGroup, secondGroup);
+                    container.dataset.render = renderKey;
+                } else {
+                const characters = Array.from(value);
+                let separatorCount = 0;
+                for (const character of characters) {
+                    if (character === ':') {
+                        const separator = document.createElement('span');
+                        separator.className = 'roll-time-unit';
+                        separator.textContent = messages
+                            ? (separatorCount === 0 ? messages.countdownHourUnit : messages.countdownMinuteUnit)
+                            : ':';
+                        container.append(separator);
+                        separatorCount++;
+                    } else {
+                        const digitIndex = container.querySelectorAll('.roll-digit').length;
+                        const maxDigit = ranges ? ranges[digitIndex] : 9;
+                        container.append(createRollDigit(maxDigit));
+                    }
+                }
+                container.dataset.render = renderKey;
+                }
+            }
+
+            const digits = container.querySelectorAll('.roll-digit');
+            const digitCharacters = Array.from(value).filter(character => character !== ':');
+            digits.forEach((digit, index) => {
+                const maxDigit = ranges ? ranges[index] : 9;
+                setRollDigit(digit, digitCharacters[index], maxDigit);
+            });
+            if (withColons && messages) {
+                const hourUnit = container.querySelector('.roll-hour-unit');
+                const minuteUnit = container.querySelector('.roll-minute-unit');
+                const secondUnit = container.querySelector('.roll-second-unit');
+                if (hourUnit) hourUnit.textContent = messages.countdownHourUnit;
+                if (minuteUnit) minuteUnit.textContent = messages.countdownMinuteUnit;
+                if (secondUnit) secondUnit.textContent = messages.countdownSecondUnit;
+            }
+        }
+
         function update() {
             const localNow = Date.now();
             const currentTrueUTC = localNow + baseTimeOffset; // Sync with Server
             const deviceDate = new Date(); // Local Device Raw Time
+            updateCountdown(deviceDate);
 
             // Determine what time to show on the Main Clock
             const baseDate = getBaseClockDate();
@@ -1540,6 +1905,9 @@
             renderChimeControl();
             document.getElementById('fs-btn').textContent = d.fs;
             document.getElementById('lbl-card-local').textContent = d.localLabel;
+            document.getElementById('clock-tab').textContent = d.clockTab;
+            document.getElementById('countdown-tab').textContent = d.countdownTab;
+            updateCountdown(new Date());
             document.getElementById('font-label').textContent = d.fontLabel;
             document.getElementById('font-name').placeholder = d.fontPlaceholder;
             document.getElementById('font-apply-btn').textContent = d.fontApply;
