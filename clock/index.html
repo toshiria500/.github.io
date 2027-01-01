@@ -206,7 +206,7 @@
         }
 
         .countdown-days {
-            font-size: clamp(1.1rem, 6vw, 3.5rem);
+            font-size: clamp(1.1rem, 6vw, 5rem);
             font-variant-numeric: tabular-nums;
             font-weight: 800;
             line-height: 1;
@@ -247,7 +247,7 @@
             flex-direction: column;
             align-items: center;
             flex-shrink: 1;
-            font-size: clamp(1.1rem, 6vw, 3.5rem);
+            font-size: clamp(1.1rem, 6vw, 5rem);
         }
 
         .roll-digit {
@@ -749,7 +749,6 @@
                         </div>
                         <div class="countdown-time" id="countdown-time"></div>
                     </div>
-                    <div class="countdown-target" id="countdown-target">端末のローカル年越し</div>
                 </div>
             </div>
             <canvas id="new-year-fireworks" class="new-year-fireworks hidden" aria-hidden="true"></canvas>
@@ -1809,8 +1808,6 @@
                 true, d, [2, 9, 5, 9, 5, 9]);
             document.getElementById('countdown-label').textContent = d.countdownLabel;
             document.getElementById('countdown-days-unit').textContent = d.countdownDaysUnit;
-            document.getElementById('countdown-target').textContent =
-                `${d.countdownTargetPrefix} ${target.getFullYear()}/01/01 00:00`;
             updateNewYearCelebration(now);
         }
 
