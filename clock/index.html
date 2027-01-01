@@ -186,6 +186,8 @@
         }
 
         .countdown-panel {
+            position: relative;
+            z-index: 2;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -212,14 +214,16 @@
 
         .countdown-unit {
             color: var(--text-dim);
-            font-size: clamp(0.8rem, 2vw, 1.2rem);
+            font-size: 0.48em;
             font-weight: 800;
             margin: 0.18em 0 0;
+            line-height: 1;
         }
 
         .countdown-time {
             display: flex;
             align-items: flex-end;
+            gap: 0.25em;
             font-size: clamp(1.1rem, 6vw, 5rem);
             font-variant-numeric: tabular-nums;
             font-weight: 700;
@@ -230,18 +234,20 @@
             display: flex;
             align-items: flex-end;
             justify-content: center;
+            gap: 0.25em;
             line-height: 1;
             white-space: nowrap;
             width: 100%;
             max-width: 100%;
+            font-size: clamp(1.1rem, 6vw, 5rem);
         }
 
         .countdown-days-wrap {
             display: inline-flex;
             flex-direction: column;
             align-items: center;
-            margin-right: 0.25em;
             flex-shrink: 1;
+            font-size: clamp(1.1rem, 6vw, 3.5rem);
         }
 
         .roll-digit {
@@ -256,6 +262,10 @@
             border-radius: 0.08em;
             background: rgba(0, 0, 0, 0.22);
             box-shadow: inset 0 0 0.18em rgba(0, 0, 0, 0.55);
+        }
+
+        .roll-digit:last-child {
+            margin-right: 0;
         }
 
         .roll-track {
@@ -297,7 +307,6 @@
             display: flex;
             align-items: flex-end;
             flex-direction: column;
-            margin-right: 0.25em;
             flex-shrink: 1;
         }
 
@@ -321,7 +330,6 @@
         .roll-unit-group {
             flex-direction: column;
             align-items: center;
-            margin-right: 0.25em;
             flex-shrink: 1;
         }
 
@@ -329,7 +337,7 @@
             display: block;
             width: 100%;
             margin-top: 0.18em;
-            font-size: 0.38em;
+            font-size: 0.48em;
             line-height: 1;
             text-align: center;
             color: var(--text-dim);
@@ -341,6 +349,112 @@
             color: var(--text-dim);
             font-size: clamp(0.65rem, 1.8vw, 0.9rem);
             margin-top: 1.5rem;
+        }
+
+        .new-year-fireworks {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .new-year-message {
+            position: absolute;
+            top: 0.5rem;
+            left: 50%;
+            width: min(90%, 32rem);
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 5;
+            text-align: center;
+            text-shadow: 0 0 0.35em rgba(0, 0, 0, 0.9), 0 0 1em rgba(251, 191, 36, 0.75);
+            opacity: 1;
+            transition: opacity 300ms ease;
+        }
+
+        .new-year-message.hidden,
+        .new-year-fireworks.hidden {
+            display: none;
+        }
+
+        .countdown-content.hidden {
+            display: none;
+        }
+
+        .new-year-title {
+            color: #fff7d6;
+            font-family: var(--clock-font);
+            font-size: clamp(1.2rem, 4vw, 3rem);
+            font-weight: 900;
+            letter-spacing: 0.03em;
+            line-height: 1;
+            animation: new-year-pulse 1.8s ease-in-out infinite;
+        }
+
+        .new-year-year {
+            color: var(--accent);
+            font-family: var(--clock-font);
+            font-size: clamp(0.9rem, 2vw, 1.8rem);
+            font-weight: 800;
+            margin-top: 0.35em;
+        }
+
+        @keyframes new-year-pulse {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.035); filter: brightness(1.35); }
+        }
+
+        @media (max-width: 600px) {
+            .countdown-panel {
+                width: 100%;
+                box-sizing: border-box;
+                padding-inline: 0.5rem;
+            }
+
+            .countdown-content {
+                width: 100%;
+            }
+
+            .countdown-label {
+                font-size: 0.85rem;
+                letter-spacing: 0.12em;
+                margin-bottom: 1rem;
+            }
+
+            .countdown-time,
+            .countdown-roll-row,
+            .countdown-days-wrap {
+                font-size: clamp(1.1rem, 7.5vw, 2.2rem);
+            }
+
+            .countdown-days {
+                font-size: inherit;
+            }
+
+            .countdown-target {
+                font-size: 0.75rem;
+                line-height: 1.4;
+                margin-top: 1rem;
+                text-align: center;
+            }
+
+            .new-year-message {
+                top: 0.25rem;
+            }
+
+            .new-year-title {
+                font-size: 1.2rem;
+            }
+
+            .new-year-year {
+                font-size: 0.9rem;
+            }
         }
 
         .clock-container {
@@ -626,15 +740,22 @@
             </div>
 
             <div id="countdown-panel" class="view-panel countdown-panel hidden">
-                <div class="countdown-label" id="countdown-label">次の年越しまで</div>
-                <div class="countdown-roll-row">
-                    <div class="countdown-days-wrap">
-                        <div class="countdown-days" id="countdown-days"></div>
-                        <div class="countdown-unit" id="countdown-days-unit">日</div>
+                <div id="countdown-content" class="countdown-content">
+                    <div class="countdown-label" id="countdown-label">次の年越しまで</div>
+                    <div class="countdown-roll-row">
+                        <div class="countdown-days-wrap">
+                            <div class="countdown-days" id="countdown-days"></div>
+                            <div class="countdown-unit" id="countdown-days-unit">日</div>
+                        </div>
+                        <div class="countdown-time" id="countdown-time"></div>
                     </div>
-                    <div class="countdown-time" id="countdown-time"></div>
+                    <div class="countdown-target" id="countdown-target">端末のローカル年越し</div>
                 </div>
-                <div class="countdown-target" id="countdown-target">端末のローカル年越し</div>
+            </div>
+            <canvas id="new-year-fireworks" class="new-year-fireworks hidden" aria-hidden="true"></canvas>
+            <div id="new-year-message" class="new-year-message hidden" aria-live="polite">
+                <div class="new-year-title">Happy New Year</div>
+                <div id="new-year-year" class="new-year-year"></div>
             </div>
         </div>
     </main>
@@ -646,6 +767,11 @@
         let baseTimeOffset = 0; // Difference between Local Device and Server (NICT)
         let lastSyncAttemptTime = 0;
         let currentLang = 'jp';
+        let activeView = 'clock';
+        let newYearFireworkAnimation = null;
+        let newYearFireworkParticles = [];
+        let newYearFireworkRockets = [];
+        let newYearFireworkLastLaunch = 0;
         let activeFontName = '';
         let selectedFontFile = null;
         let installedFontOptionsPromise = null;
@@ -1641,23 +1767,35 @@
         }
 
         function setView(view) {
+            activeView = view;
             const isClock = view === 'clock';
             document.getElementById('clock-panel').classList.toggle('hidden', !isClock);
             document.getElementById('countdown-panel').classList.toggle('hidden', isClock);
             document.getElementById('clock-tab').classList.toggle('btn-active', isClock);
             document.getElementById('countdown-tab').classList.toggle('btn-active', !isClock);
+            updateCountdown(new Date());
         }
 
         function getNextLocalNewYear(now) {
             const currentYearStart = new Date(now.getFullYear(), 0, 1);
+            if (now.getTime() === currentYearStart.getTime()) return currentYearStart;
             return now >= currentYearStart
                 ? new Date(now.getFullYear() + 1, 0, 1)
                 : currentYearStart;
         }
 
+        function isLocalNewYearCelebration(now) {
+            const yearStart = new Date(now.getFullYear(), 0, 1);
+            return now.getTime() >= yearStart.getTime()
+                && now.getTime() < yearStart.getTime() + 60000;
+        }
+
         function updateCountdown(now) {
-            const target = getNextLocalNewYear(now);
-            const remaining = Math.max(0, target.getTime() - now.getTime());
+            const celebrating = activeView === 'countdown' && isLocalNewYearCelebration(now);
+            const target = celebrating
+                ? new Date(now.getFullYear(), 0, 1)
+                : getNextLocalNewYear(now);
+            const remaining = celebrating ? 0 : Math.max(0, target.getTime() - now.getTime());
             const days = Math.floor(remaining / 86400000);
             const hours = Math.floor((remaining % 86400000) / 3600000);
             const minutes = Math.floor((remaining % 3600000) / 60000);
@@ -1673,6 +1811,98 @@
             document.getElementById('countdown-days-unit').textContent = d.countdownDaysUnit;
             document.getElementById('countdown-target').textContent =
                 `${d.countdownTargetPrefix} ${target.getFullYear()}/01/01 00:00`;
+            updateNewYearCelebration(now);
+        }
+
+        function updateNewYearCelebration(now) {
+            const message = document.getElementById('new-year-message');
+            const canvas = document.getElementById('new-year-fireworks');
+            const celebrate = activeView === 'countdown' && isLocalNewYearCelebration(now);
+            message.classList.toggle('hidden', !celebrate);
+            canvas.classList.toggle('hidden', !celebrate);
+            document.getElementById('new-year-year').textContent = celebrate ? now.getFullYear() : '';
+            if (celebrate) startNewYearFireworks(canvas);
+            else stopNewYearFireworks();
+        }
+
+        function resizeNewYearCanvas(canvas) {
+            const ratio = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(window.innerWidth * ratio);
+            canvas.height = Math.floor(window.innerHeight * ratio);
+            canvas.style.width = `${window.innerWidth}px`;
+            canvas.style.height = `${window.innerHeight}px`;
+            const context = canvas.getContext('2d');
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        }
+
+        function startNewYearFireworks(canvas) {
+            if (newYearFireworkAnimation !== null) return;
+            resizeNewYearCanvas(canvas);
+            const animate = timestamp => {
+                const context = canvas.getContext('2d');
+                context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                if (timestamp - newYearFireworkLastLaunch > 520 + Math.random() * 420) {
+                    newYearFireworkLastLaunch = timestamp;
+                    const targetX = 80 + Math.random() * Math.max(1, window.innerWidth - 160);
+                    const targetY = 70 + Math.random() * Math.max(1, window.innerHeight * 0.45);
+                    newYearFireworkRockets.push({
+                        x: targetX,
+                        y: window.innerHeight,
+                        targetY,
+                        color: ['#fbbf24', '#60a5fa', '#f472b6', '#34d399', '#ffffff'][Math.floor(Math.random() * 5)],
+                        speed: 7 + Math.random() * 3
+                    });
+                }
+                newYearFireworkRockets = newYearFireworkRockets.filter(rocket => {
+                    context.beginPath();
+                    context.moveTo(rocket.x, rocket.y);
+                    context.lineTo(rocket.x, rocket.y + 18);
+                    context.strokeStyle = rocket.color;
+                    context.lineWidth = 2;
+                    context.stroke();
+                    rocket.y -= rocket.speed;
+                    if (rocket.y <= rocket.targetY) {
+                        for (let i = 0; i < 42; i++) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = 1.2 + Math.random() * 4.2;
+                            newYearFireworkParticles.push({
+                                x: rocket.x,
+                                y: rocket.y,
+                                vx: Math.cos(angle) * speed,
+                                vy: Math.sin(angle) * speed,
+                                color: rocket.color,
+                                life: 1
+                            });
+                        }
+                        return false;
+                    }
+                    return true;
+                });
+                newYearFireworkParticles = newYearFireworkParticles.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.vy += 0.035;
+                    particle.vx *= 0.985;
+                    particle.life -= 0.014;
+                    context.globalAlpha = Math.max(0, particle.life);
+                    context.fillStyle = particle.color;
+                    context.beginPath();
+                    context.arc(particle.x, particle.y, 2.2, 0, Math.PI * 2);
+                    context.fill();
+                    return particle.life > 0;
+                });
+                context.globalAlpha = 1;
+                newYearFireworkAnimation = requestAnimationFrame(animate);
+            };
+            newYearFireworkAnimation = requestAnimationFrame(animate);
+        }
+
+        function stopNewYearFireworks() {
+            if (newYearFireworkAnimation !== null) cancelAnimationFrame(newYearFireworkAnimation);
+            newYearFireworkAnimation = null;
+            newYearFireworkParticles = [];
+            newYearFireworkRockets = [];
+            newYearFireworkLastLaunch = 0;
         }
 
         function createRollDigit(maxDigit) {
