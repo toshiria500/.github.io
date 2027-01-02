@@ -49,7 +49,7 @@
         .dashboard-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
             padding: 0 10px;
             flex-wrap: wrap;
             gap: 10px;
@@ -58,7 +58,7 @@
         .control-group {
             display: flex;
             gap: 0.5rem;
-            align-items: center;
+            align-items: flex-start;
         }
 
         .font-controls {
@@ -165,7 +165,7 @@
         .main-display {
             position: relative;
             padding: clamp(2rem, 8vh, 4rem) 1rem;
-            text-align: center;
+            text-align: left;
             overflow: hidden;
             transition: background 2s ease;
         }
@@ -203,6 +203,11 @@
             font-weight: 800;
             letter-spacing: 0.15em;
             margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .countdown-label.hidden {
+            visibility: hidden;
         }
 
         .countdown-days {
@@ -250,6 +255,10 @@
             font-size: clamp(1.1rem, 6vw, 5rem);
         }
 
+        .countdown-days-wrap.hidden {
+            display: none;
+        }
+
         .roll-digit {
             display: inline-block;
             box-sizing: border-box;
@@ -282,7 +291,7 @@
             height: 1.45em;
             line-height: 1;
             flex: 0 0 1.45em;
-            text-align: center;
+            text-align: left;
         }
 
         .roll-separator {
@@ -362,10 +371,10 @@
 
         .new-year-message {
             position: absolute;
-            top: 0.5rem;
-            left: 50%;
-            width: min(90%, 32rem);
-            transform: translateX(-50%);
+            top: 0;
+            left: 0;
+            width: 100%;
+            transform: none;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -378,6 +387,7 @@
             transition: opacity 300ms ease;
         }
 
+
         .new-year-message.hidden,
         .new-year-fireworks.hidden {
             display: none;
@@ -385,6 +395,10 @@
 
         .countdown-content.hidden {
             display: none;
+        }
+
+        .countdown-content {
+            position: relative;
         }
 
         .new-year-title {
@@ -400,9 +414,10 @@
         .new-year-year {
             color: var(--accent);
             font-family: var(--clock-font);
-            font-size: clamp(0.9rem, 2vw, 1.8rem);
+            font-size: clamp(1.1rem, 3vw, 2.8rem);
             font-weight: 800;
-            margin-top: 0.35em;
+            margin-top: -0.05em;
+            line-height: 1;
         }
 
         @keyframes new-year-pulse {
@@ -445,7 +460,7 @@
             }
 
             .new-year-message {
-                top: 0.25rem;
+                top: 0;
             }
 
             .new-year-title {
@@ -453,7 +468,7 @@
             }
 
             .new-year-year {
-                font-size: 0.9rem;
+                font-size: 1.1rem;
             }
         }
 
@@ -505,6 +520,10 @@
             gap: 1rem;
             z-index: 10;
             position: relative;
+        }
+
+        .countdown-content.celebrating .countdown-roll-row {
+            margin-top: 4.5rem;
         }
 
         .world-card {
@@ -741,9 +760,13 @@
 
             <div id="countdown-panel" class="view-panel countdown-panel hidden">
                 <div id="countdown-content" class="countdown-content">
-                    <div class="countdown-label" id="countdown-label">次の年越しまで</div>
+                    <div class="countdown-label" id="countdown-label">年越しまで</div>
+                    <div id="new-year-message" class="new-year-message hidden" aria-live="polite">
+                        <div class="new-year-title">Happy New Year</div>
+                        <div id="new-year-year" class="new-year-year"></div>
+                    </div>
                     <div class="countdown-roll-row">
-                        <div class="countdown-days-wrap">
+                        <div class="countdown-days-wrap" id="countdown-days-wrap">
                             <div class="countdown-days" id="countdown-days"></div>
                             <div class="countdown-unit" id="countdown-days-unit">日</div>
                         </div>
@@ -752,10 +775,6 @@
                 </div>
             </div>
             <canvas id="new-year-fireworks" class="new-year-fireworks hidden" aria-hidden="true"></canvas>
-            <div id="new-year-message" class="new-year-message hidden" aria-live="polite">
-                <div class="new-year-title">Happy New Year</div>
-                <div id="new-year-year" class="new-year-year"></div>
-            </div>
         </div>
     </main>
 
@@ -790,7 +809,7 @@
                 offset: "SYNC SOURCE", sun: "SUNRISE / SUNSET (ESTIMATE, DEVICE LOCAL TIME)",
                 fs: "FULL", sync: "NICT SYNC",
                 clockTab: "CLOCK", countdownTab: "NEW YEAR",
-                countdownLabel: "UNTIL NEXT NEW YEAR",
+                countdownLabel: "UNTIL NEW YEAR",
                 countdownDaysUnit: "DAYS",
                 countdownHourUnit: "H",
                 countdownMinuteUnit: "M",
@@ -833,7 +852,7 @@
                 offset: "同期元", sun: "日の出 / 日入り（推定・端末のローカル時刻）",
                 fs: "全画面", sync: "NICT同期",
                 clockTab: "時計", countdownTab: "年越し",
-                countdownLabel: "次の年越しまで",
+                countdownLabel: "年越しまで",
                 countdownDaysUnit: "日",
                 countdownHourUnit: "時間",
                 countdownMinuteUnit: "分",
@@ -1803,6 +1822,7 @@
 
             setRollValue(document.getElementById('countdown-days'),
                 String(days).padStart(3, '0'), false, null, [9, 9, 9]);
+            document.getElementById('countdown-days-wrap').classList.toggle('hidden', days === 0);
             setRollValue(document.getElementById('countdown-time'),
                 `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
                 true, d, [2, 9, 5, 9, 5, 9]);
@@ -1817,6 +1837,8 @@
             const celebrate = activeView === 'countdown' && isLocalNewYearCelebration(now);
             message.classList.toggle('hidden', !celebrate);
             canvas.classList.toggle('hidden', !celebrate);
+            document.getElementById('countdown-content').classList.toggle('celebrating', celebrate);
+            document.getElementById('countdown-label').classList.toggle('hidden', celebrate);
             document.getElementById('new-year-year').textContent = celebrate ? now.getFullYear() : '';
             if (celebrate) startNewYearFireworks(canvas);
             else stopNewYearFireworks();
